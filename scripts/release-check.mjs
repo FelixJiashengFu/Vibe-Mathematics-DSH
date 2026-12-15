@@ -137,7 +137,11 @@ if (has('skip-pack')) {
   rmSync(TMP, { recursive: true, force: true })
   mkdirSync(TMP, { recursive: true })
   const out = execFileSync('npm', ['pack', '--dry-run', '--json'], { cwd: REPO, encoding: 'utf8', shell: true })
-  const packed = JSON.parse(out)[0].files.map((f) => f.path)
+  // npm 11 returns an array. npm 12 keys the same report by package name.
+  const report = JSON.parse(out)
+  const entry = Array.isArray(report) ? report[0] : report[pkg.name]
+  if (entry?.name !== pkg.name || !Array.isArray(entry.files)) throw new Error('Invalid npm pack report for ' + pkg.name)
+  const packed = entry.files.map((f) => f.path)
   console.log('release-check: tarball would contain ' + packed.length + ' files; declared ' + (pkg.files || []).length)
   fail(manifestProblems(pkg.files, packed))
   fail(devOnlyProblems(packed, ['.gitattributes']))
