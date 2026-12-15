@@ -19,7 +19,7 @@ codex plugin add vibe-math@vibe-math
 codex mcp get vibe_math
 ```
 
-Open a new local Codex thread and try “Use $vibe-math to check the plugin and list the presets. Do not start any workers.” For a first project, try “Use V3 to prove that the sum of the first n odd numbers is n². Allow up to 12 member turns, then report the proof and any unresolved objections.”
+Open a new local Codex thread and try “Use $vibe-math:vibe-math to check the plugin and list the presets. Do not start any workers.” For a first project, try “Use V3 to prove that the sum of the first n odd numbers is n². Allow up to 12 member turns, then report the proof and any unresolved objections.”
 
 The Codex plugin uses the installed CLI for member threads. It needs no DSH installation. External programs such as Python, Lean and TeX require [operator opt-in](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/blob/main/codex/README.en.md#external-programs). Desktop users need the CLI available to the local MCP server.
 

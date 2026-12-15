@@ -31,7 +31,7 @@ Expect `v2`, `v3`, `v4`, `v5`, `vmu`, `vmu-member` and `execMode=off`. If the CL
 
 **Try a new proof**
 
-> Use $vibe-math V3 in a dedicated directory under this project. Prove that the first n odd numbers sum to n². Use up to 12 member turns and 3 concurrent workers. Show the method library, the reviews and any remaining objections.
+> Use $vibe-math:vibe-math V3 in a dedicated directory under this project. Prove that the first n odd numbers sum to n². Use up to 12 member turns and 3 concurrent workers. Show the method library, the reviews and any remaining objections.
 
 **Try an institute**
 

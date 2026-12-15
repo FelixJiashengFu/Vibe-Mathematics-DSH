@@ -21,8 +21,8 @@ codex mcp get vibe_math
 
 在 Codex 新会话里试用这两条提示词。
 
-- **检查安装**　「用 $vibe-math 检查插件，列出可用预设。不要启动研究员。」
-- **开始研究**　「用 $vibe-math 的 V3 证明前 n 个奇数之和等于 n²。最多用 12 个成员回合，汇报证明和未解决的异议。」
+- **检查安装**　「用 $vibe-math:vibe-math 检查插件，列出可用预设。不要启动研究员。」
+- **开始研究**　「用 $vibe-math:vibe-math 的 V3 证明前 n 个奇数之和等于 n²。最多用 12 个成员回合，汇报证明和未解决的异议。」
 
 Codex 版通过本机 CLI 创建成员线程，无需安装 DSH。桌面版需要能找到 CLI。Python、Lean、TeX 等外部程序默认关闭，详见[外部计算设置](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/blob/main/codex/README.md#外部计算)。
 

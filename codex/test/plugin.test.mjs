@@ -86,3 +86,25 @@ test('installed V5 starts real Codex workers without loading the plugin recursiv
   await call('vibe_close', { session })
   await close()
 })
+
+test('the documented skill mention injects the office workflow into a real Codex turn', { timeout: 60000 }, async t => {
+  const { execFile } = await import('node:child_process')
+  const { promisify } = await import('node:util')
+  const requests = []
+  const { env, dir } = await withProvider(t, request => {
+    requests.push(request)
+    return 'Ready'
+  })
+  const cwd = join(dir, 'trigger')
+  mkdirSync(cwd)
+  const { close } = await pluginClient(t, env, cwd)
+  await close()
+  const mention = readFileSync(join(root, 'skills/vibe-math/agents/openai.yaml'), 'utf8').match(/\$[\w-]+:[\w-]+/)[0]
+  const reply = promisify(execFile)('codex', ['--disable', 'apps', 'exec', '--skip-git-repo-check',
+    '--ephemeral', '--sandbox', 'read-only', mention + ' inspect the active project.'], { env, cwd, timeout: 30000 })
+  reply.child.stdin.end()
+  await reply
+  const body = requests.flatMap(request => request.input).flatMap(m => Array.isArray(m.content) ? m.content : [])
+  assert.ok(body.some(c => c.text?.includes('<name>' + mention.slice(1) + '</name>') &&
+    c.text.includes('vibe_doctor') && c.text.includes('vibe_catalog') && c.text.includes('vibe_events')))
+})

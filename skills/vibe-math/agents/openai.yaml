@@ -1,4 +1,4 @@
 interface:
   display_name: "Vibe Mathematics"
   short_description: "数学研究所、多代理交叉复核、计算回执与 Lean 验证"
-  default_prompt: "Use $vibe-math to inspect my research project and summarize open problems without starting new work."
+  default_prompt: "Use $vibe-math:vibe-math to inspect my research project and summarize open problems without starting new work."
