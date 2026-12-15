@@ -18,6 +18,8 @@ Open a new local Codex thread and ask it to “Use Vibe Mathematics to call vibe
 
 Expect `v2`, `v3`, `v4`, `v5`, `vmu`, `vmu-member` and `execMode=off`. If the CLI path is missing, set `VIBE_MATH_CODEX` to the absolute path of the executable in the environment that launches the client. Restart and check again. The local CLI manages authentication. The plugin needs no DeepSeek key.
 
+Desktop and interactive CLI sessions can present MCP approval prompts. Non-interactive `codex exec` can cancel calls that require confirmation. For automation, limit permissions to the specific tools needed using [OpenAI's installed server policy](https://developers.openai.com/plugins/build/plugins#configure-installed-server-policy). Approval for `vibe_call` covers many operations, including project changes and starting research.
+
 ## Choose a preset
 
 | Preset | Best for | First tools |

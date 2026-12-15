@@ -12,7 +12,9 @@ const obj = { type: 'object', additionalProperties: true }
 const sid = { session: { ...str, description: 'Session ID returned by vibe_open.' } }
 const wait = { ...uint, maximum: 25000, description: 'Wait up to this many ms. Default 5000.' }
 function tool(name, description, properties, required = []) {
-  return { name, description, inputSchema: { type: 'object', properties, required, additionalProperties: false } }
+  const readOnly = ['vibe_doctor', 'vibe_catalog', 'vibe_events', 'vibe_result'].includes(name)
+  return { name, description, inputSchema: { type: 'object', properties, required, additionalProperties: false },
+    ...(readOnly && { annotations: { readOnlyHint: true, openWorldHint: false } }) }
 }
 const tools = [
   tool('vibe_doctor', 'Check host versions, installed CLI path, execution policy, available presets and open sessions. Does not run a model.', {}),

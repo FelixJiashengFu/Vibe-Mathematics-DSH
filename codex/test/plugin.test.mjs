@@ -93,17 +93,29 @@ test('the documented skill mention injects the office workflow into a real Codex
   const requests = []
   const { env, dir } = await withProvider(t, request => {
     requests.push(request)
+    if (requests.length === 1) return {
+      type: 'function_call', namespace: 'mcp__vibe_math', name: 'vibe_doctor',
+      arguments: '{}', id: 'fc_doctor', call_id: 'doctor', status: 'completed',
+    }
     return 'Ready'
   })
   const cwd = join(dir, 'trigger')
   mkdirSync(cwd)
   const { close } = await pluginClient(t, env, cwd)
   await close()
+  // This CLI fixture cannot display approval prompts. Give only the doctor
+  // permission in its disposable home. Never touch the operator's configuration.
+  const { appendFileSync } = await import('node:fs')
+  appendFileSync(join(dir, 'config.toml'),
+    '\n[plugins."vibe-math@vibe-math".mcp_servers.vibe_math.tools.vibe_doctor]\napproval_mode = "approve"\n')
   const mention = readFileSync(join(root, 'skills/vibe-math/agents/openai.yaml'), 'utf8').match(/\$[\w-]+:[\w-]+/)[0]
   const reply = promisify(execFile)('codex', ['--disable', 'apps', 'exec', '--skip-git-repo-check',
     '--ephemeral', '--sandbox', 'read-only', mention + ' inspect the active project.'], { env, cwd, timeout: 30000 })
   reply.child.stdin.end()
   await reply
+  assert.equal(requests.length, 2)
+  const doctor = requests[1].input.find(m => m.type === 'function_call_output' && m.call_id === 'doctor')
+  assert.match(JSON.stringify(doctor?.output), /vmu-member/)
   const body = requests.flatMap(request => request.input).flatMap(m => Array.isArray(m.content) ? m.content : [])
   assert.ok(body.some(c => c.text?.includes('<name>' + mention.slice(1) + '</name>') &&
     c.text.includes('vibe_doctor') && c.text.includes('vibe_catalog') && c.text.includes('vibe_events')))

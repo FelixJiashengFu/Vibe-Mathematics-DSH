@@ -36,6 +36,10 @@ for (const [preset, prefix, min] of [
       assert.ok(tools.some(t => t.name === 'vibe_v5_verdict_final'))
       assert.ok(tools.some(t => t.name === 'vibe_vmu_turn'))
       assert.deepEqual(host.describe().packs, ['v5r'])
+      for (const tool of ['vibe_vmu_set', 'vibe_v5_set', 'vibe_vmu_control']) {
+        await assert.rejects(host.call(tool, { key: 'vmu.paths.followSymlinks', value: true }), /Reserved VMU/)
+      }
+      await assert.rejects(host.call('vibe_v5_configure', { params: { 'vmu.safety.pathPolicy': 'any' } }), /Reserved VMU/)
     } else {
       assert.ok(tools.some(t => t.name === prefix + '_lean_run'))
       assert.ok(tools.some(t => t.name === prefix + '_resume'))
@@ -188,4 +192,14 @@ test('V5 first configure reports the same verification and paper settings as the
       assert.equal(status.params[key], value, key)
     }
   } finally { await host.close() }
+})
+
+test('failed exit flush is reported while the workspace lease is still released', async t => {
+  const workspace = scratch(t)
+  const options = { preset: 'vmu', workspace }
+  const host = await createHost(options)
+  host.ctx.effect(() => async () => ({ exitFlush: { ok: false, code: 'STORE_FAILED' } }))
+  await assert.rejects(host.close(), /STORE_FAILED/)
+  const reopened = await createHost(options)
+  await reopened.close()
 })

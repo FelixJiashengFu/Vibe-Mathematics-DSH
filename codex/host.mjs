@@ -184,7 +184,8 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
     if (preset === 'v5' && name === 'vibe_v5_configure') {
       validateSelection({ project: args.project ?? 'default', institute: args.institute ?? 'institute' })
     }
-    if (name === 'vibe_vmu_set' && Object.keys(args).some(k => RESERVED.test(k) || RESERVED.test(args[k]))) {
+    if (vmu && (['vibe_vmu_set', 'vibe_v5_set', 'vibe_vmu_control'].includes(name) && RESERVED.test(args.key)
+      || name === 'vibe_v5_configure' && Object.keys(args.params || {}).some(k => RESERVED.test(k)))) {
       throw new Error('Reserved VMU setting')
     }
     // Keep the VMU root observer bound to the office while carrying the real
@@ -209,13 +210,22 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
   async function close() {
     if (closed) return
     closed = true
+    const failures = []
+    const cleanup = async fn => {
+      try {
+        const receipt = await fn()
+        if (receipt?.exitFlush && !receipt.exitFlush.ok) {
+          failures.push('VMU could not save all pending writes: ' + (receipt.exitFlush.code || 'exit flush failed'))
+        }
+      } catch (err) { failures.push(err.message || String(err)) }
+    }
     try {
-      await members?.close()
-      await emit('agent/disposed', { agent: root })
-      for (const dispose of disposers.reverse()) {
-        try { await dispose() } catch (err) { record({ kind: 'error', message: err.message }) }
-      }
-    } finally { sub?.close?.(); release() }
+      await cleanup(() => members?.close())
+      await cleanup(() => emit('agent/disposed', { agent: root }))
+      for (const dispose of disposers.reverse()) await cleanup(dispose)
+      await cleanup(() => sub?.close?.())
+    } finally { release() }
+    if (failures.length) throw new Error('Research session closed with errors: ' + failures.join(' | '))
   }
   try {
     if (vmu) ctx.store = storage(ws)

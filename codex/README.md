@@ -20,6 +20,8 @@ codex mcp get vibe_math
 
 应该看到 `v2`、`v3`、`v4`、`v5`、`vmu`、`vmu-member` 和默认的 `execMode=off`。如果 CLI 路径为空，先将 Codex CLI 放到宿主的 PATH，或在启动客户端前把 `VIBE_MATH_CODEX` 设为 CLI 的绝对路径。冷启动后再检查。会员登录和模型列表由本地 CLI 管理。插件不需要 DeepSeek API 密钥。
 
+桌面版和交互式 CLI 可以逐次确认 MCP 工具调用。非交互式 `codex exec` 无法弹出确认界面，需要审批的调用可能被取消。自动化环境应按[官方插件权限说明](https://developers.openai.com/plugins/build/plugins#configure-installed-server-policy)限定允许的工具。`vibe_call` 能修改项目并启动研究，授予它的权限覆盖多项操作。
+
 ## 开始研究
 
 | 选择 | 适合的问题 | 第一组操作 |
