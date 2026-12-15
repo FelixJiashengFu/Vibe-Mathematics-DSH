@@ -159,4 +159,6 @@ else if (wantCheck) {
 } else if (wantWrite) { writeFileSync(OUT, text, 'utf8'); process.stdout.write(text); console.log('SEAM TABLE WRITTEN: ' + OUT) }
 else process.stdout.write(text)
 const fx = findings(rows)
-process.exit(wantCheck ? 0 : (fx.length ? 1 : 0))
+// Let stdout drain when the table exceeds a pipe buffer. Truncation loses
+// the verdict and the revision fingerprint at the end of the report.
+process.exitCode = wantCheck ? 0 : (fx.length ? 1 : 0)

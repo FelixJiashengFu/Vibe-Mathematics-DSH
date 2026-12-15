@@ -24,9 +24,9 @@
 // (not sentences), and merges a colon-ended fragment with the sentence it introduces. Changing the splitter changes N,
 // so the matrix must be regenerated in the same commit — the gate re-derives the sentences from the document every run.
 
-import { readFileSync, existsSync } from 'node:fs'
+import { realpathSync, readFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..')
@@ -249,5 +249,9 @@ function main() {
   if (!stats.ok) process.exitCode = 1
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()
+// A temporary macOS path can start with /var while ESM resolves it to
+// /private/var. Use Node's entrypoint identity, with a fallback for early 24.x.
+const isMain = import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
+if (isMain) main()
 export { main as runMacroRulesAudit }

@@ -36,7 +36,7 @@
 //
 // SEAMS: `VMU_DOCS_DIR` / `VMU_CODE_DIR` point at a copy (docs/11 §4.1); `VMU_WIRING_DOC` points the
 //   writer/checker at a copy of 00-README.md so the guard can be exercised without touching the real doc.
-import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs'
+import { realpathSync, readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { modeFrom, exitCodeFor } from './_lib/generator-cli.mjs'
 import { resolve, join, dirname } from 'node:path'
@@ -414,4 +414,8 @@ async function main() {
   process.exit(exitCodeFor(MODE, true))
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await main()
+// A temporary macOS path can start with /var while ESM resolves it to
+// /private/var. Use Node's entrypoint identity, with a fallback for early 24.x.
+const isMain = import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
+if (isMain) await main()
