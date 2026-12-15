@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vibe-math",
+  "version": "1.0.0",
+  "description": "Run Vibe Mathematics research projects in Codex with V2–V5 and VMU, independent review, persistent records, computation and Lean.",
+  "license": "MIT",
+  "repository": "https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Vibe Mathematics",
+        "shortDescription": "Multi-agent mathematical research with V2–V5 and VMU",
+        "developerName": "FelixJiashengFu",
+        "category": "Research",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "用 Vibe Mathematics 查看当前研究项目，不启动新求解。",
+          "Use Vibe Mathematics V3 to organize a proof and its lemmas."
+        ]
+      },
+      "requires_local_executor": true
+    }
+  }
+}

@@ -74,8 +74,9 @@ const call = async (b, name, args = {}, ctx = {}) => {
   return raw || {}
 }
 
+let b
 try {
-  const b = await boot()
+  b = await boot()
 
   // ── §1 读面本身就成立：只要 action，不要 agenda / member / id ────────────────────────────────────────────
   console.log('=== §1 `action:"types"` 是一次 READ：不借 convene 的门 ===')
@@ -148,7 +149,16 @@ try {
   failures.push('THREW ' + (error && error.stack ? error.stack : String(error)))
   console.error('  FAIL THREW ' + (error && error.stack ? error.stack : String(error)))
 } finally {
-  await rm(ROOT, { recursive: true, force: true })
+  // Hiring a member schedules durable writes. Let the real host finish its
+  // shutdown contract before removing the directory those writes target.
+  try {
+    for (const cleanup of b?.handle.cleanups || []) {
+      const pending = await cleanup()
+      if (pending?.exitFlush && !pending.exitFlush.ok) throw new Error('VMU exit flush failed')
+    }
+  } finally {
+    await rm(ROOT, { recursive: true, force: true, maxRetries: 3 })
+  }
 }
 
 console.log('\n=== VMU WAVE2 MEETING TYPES: ' + passed + ' passed, ' + failed + ' failed ===')

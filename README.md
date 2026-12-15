@@ -1,6 +1,32 @@
-# Vibe Mathematics for DSH
+# Vibe Mathematics · DeepSeek Harness + Codex
 
 [English](README.en.md) | 中文
+
+**DeepSeek Harness 和本地 Codex 共用 V2–V5 调度器、VMU 内核及研究数据格式。** 根据你使用的客户端选择安装入口。
+
+| 平台 | 安装方式 | 如何开始 |
+|---|---|---|
+| Codex 桌面版或 CLI | [Codex 安装与使用](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/blob/main/codex/README.md) | 用 Vibe Mathematics 技能调用研究工具 |
+| DeepSeek Harness | [安装与升级](#安装与升级) | 新建会话时选择数学预设 |
+
+## Codex 快速开始
+
+需要 Node.js 22.19 以上的 22.x 版本或 24 以上版本，以及已登录的 Codex CLI。在终端运行以下三行。
+
+```sh
+codex plugin marketplace add https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH.git
+codex plugin add vibe-math@vibe-math
+codex mcp get vibe_math
+```
+
+在 Codex 新会话里试用这两条提示词。
+
+- **检查安装**　「用 $vibe-math:vibe-math 检查插件，列出可用预设。不要启动研究员。」
+- **开始研究**　「用 $vibe-math:vibe-math 的 V3 证明前 n 个奇数之和等于 n²。最多用 12 个成员回合，汇报证明和未解决的异议。」
+
+Codex 版通过本机 CLI 创建成员线程，无需安装 DSH。桌面版需要能找到 CLI。Python、Lean、TeX 等外部程序默认关闭，详见[外部计算设置](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/blob/main/codex/README.md#外部计算)。
+
+## DeepSeek Harness
 
 [下载 2.9.0 安装包](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/download/v2.9.0/dsh-vibe-math-2.9.0.tgz) · [安装与升级](#安装与升级) · [发布说明](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/tag/v2.9.0)
 
