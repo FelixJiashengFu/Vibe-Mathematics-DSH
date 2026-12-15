@@ -1,65 +1,85 @@
 import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { delimiter, isAbsolute } from 'node:path'
-import { createWorkspace, executable } from './workspace.mjs'
+import { createWorkspace, executable, createSubprocess } from './workspace.mjs'
+import { channel } from './channel.mjs'
+import { CodexClient } from './app-server.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 export const execMode = process.env.VIBE_MATH_EXEC || 'off'
 export const codexPath = process.env.VIBE_MATH_CODEX || executable('codex')
 
-// The child may read shipped code and the chosen workspace. Only the
-// workspace is writable. The operator can enable command execution separately.
+// The confined research process cannot spawn even a shell. It sends typed
+// requests back to the MCP process, which owns the CLI and optional compilers.
+// Never pass --permission / NODE_OPTIONS on to the user's Codex executable.
 export function runtime(workspace, onExit) {
-  const { root: cwd } = createWorkspace(workspace)
-  const reads = new Set([root, cwd])
-  if (execMode !== 'off') {
-    for (const dir of (process.env.PATH || '').split(delimiter)) if (isAbsolute(dir)) reads.add(dir)
-  }
+  const ws = createWorkspace(workspace)
+  const sub = createSubprocess(ws, execMode)
+  const threads = new Map(), processes = new Map()
+  const client = new CodexClient({ command: codexPath })
+  const cwd = ws.root
+  if (cwd.includes('*')) throw new Error('Workspace may not contain permission wildcards')
   const child = fork(new URL('runtime.mjs', import.meta.url), [], {
     cwd, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-    env: { ...process.env, VIBE_MATH_CODEX: codexPath || 'codex' },
-    execArgv: ['--permission', '--allow-child-process', ...[...reads].map(p => '--allow-fs-read=' + p),
-      '--allow-fs-write=' + cwd],
+    env: { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, VIBE_MATH_DEBUG: process.env.VIBE_MATH_DEBUG },
+    execArgv: ['--permission', '--allow-fs-read=' + root, '--allow-fs-read=' + cwd, '--allow-fs-write=' + cwd],
   })
-  let seq = 0, closed = false
-  const pending = new Map()
-  // Framework logs must not enter the parent's JSON-RPC channel.
   child.stdout.resume()
   child.stderr.on('data', chunk => {
     if (process.env.VIBE_MATH_DEBUG === '1') process.stderr.write(chunk)
   })
-  function end(error) {
+  let closed = false
+  async function end() {
     if (closed) return
     closed = true
-    for (const op of pending.values()) op.reject(error)
-    pending.clear()
     onExit()
+    sub?.close()
+    await client.close()
   }
   child.once('error', end)
-  child.once('exit', code => end(new Error('Research host exited (' + code + '). Check the Node version or set VIBE_MATH_DEBUG=1.')))
-  child.on('message', ({ id, error, value }) => {
-    const op = pending.get(id)
-    if (!op) return
-    pending.delete(id)
-    if (error) op.reject(new Error(error))
-    else op.resolve(value)
+  child.once('exit', end)
+  const request = channel(child, async (method, { key, spec, data }) => {
+    if (closed) throw new Error('Host closed')
+    if (method === 'start') {
+      const seat = await client.start({ ...spec, cwd,
+        execute: (name, args) => request('execute', { key, name, args }) })
+      threads.set(key, seat)
+      return { id: seat.id, model: seat.model }
+    }
+    if (method === 'resolve' && sub) return sub.resolveExecutable(data)
+    if (method === 'spawn' && sub) {
+      const h = sub.spawn(spec)
+      processes.set(key, h)
+      try {
+        const outcome = await h.done
+        return { outcome, stdout: h.collected.stdout.readFrom(0), stderr: h.collected.stderr.readFrom(0) }
+      } finally { processes.delete(key) }
+    }
+    if (method === 'terminate') { processes.get(key)?.terminate(); return }
+    if (method === 'stdin') { processes.get(key)?.stdin?.end(data); return }
+    const thread = threads.get(key)
+    if (!thread) throw new Error('No such Codex worker')
+    switch (method) {
+      case 'turn': return { text: await thread.turn(data), pressure: thread.pressure() }
+      case 'interrupt': return thread.interrupt()
+      case 'compact': return thread.compact()
+      case 'dispose': threads.delete(key); return thread.dispose()
+      default: throw new Error('Unknown worker operation')
+    }
   })
-  function request(method, params) {
-    if (closed) return Promise.reject(new Error('Research host closed'))
-    const id = ++seq
-    const op = Promise.withResolvers()
-    pending.set(id, op)
-    child.send({ id, method, params: method === 'open' ? { ...params, workspace: cwd } : params }, err => { if (err) { pending.delete(id); op.reject(err) } })
-    return op.promise
-  }
   return {
-    request,
+    request(method, params) {
+      return request(method, method === 'open' ? { ...params, workspace: cwd, execMode } : params)
+    },
     async close() {
       if (closed) return
       const timer = setTimeout(() => child.kill('SIGKILL'), 7000)
       timer.unref()
-      try { await request('close', {}) }
-      finally { if (child.connected) child.disconnect(); clearTimeout(timer) }
+      try { await request('close') }
+      finally {
+        if (child.connected) child.disconnect()
+        clearTimeout(timer)
+        await end()
+      }
     },
   }
 }

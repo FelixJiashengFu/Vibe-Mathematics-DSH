@@ -155,8 +155,8 @@ export function createSubprocess(workspace, mode = 'off') {
     const binary = executable(argv[0])
     if (!binary) throw Object.assign(new Error('Executable not found: ' + argv[0]), { code: 'ENOENT' })
     const command = mode === 'sandbox'
-      ? [executable('codex'), 'sandbox', '-c', 'sandbox_mode="workspace-write"', '-c',
-          'sandbox_workspace_write.network_access=false', '-C', directory, '--', binary, ...argv.slice(1)]
+      ? [process.env.VIBE_MATH_CODEX || executable('codex'), 'sandbox', '-P', ':workspace',
+          '-C', directory, '--', binary, ...argv.slice(1)]
       : [binary, ...argv.slice(1)]
     if (!command[0]) throw new Error('codex sandbox is unavailable')
     const env = {}

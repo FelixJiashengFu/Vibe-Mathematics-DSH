@@ -1,6 +1,8 @@
 // The VMU adapter has a module-scoped execution observer. Isolate every
 // deployment in a process, including concurrent sessions on the same server.
 import fs from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { channel } from './channel.mjs'
 import { createHost, integer } from './host.mjs'
 
 let host, stopped = false
@@ -14,10 +16,12 @@ function guidance() {
 }
 async function run(method, params) {
   if (method === 'open' && !host) {
-    host = await createHost(params, { execMode: process.env.VIBE_MATH_EXEC || 'off' })
+    const { execMode } = params
+    host = await createHost(params, { client, execMode, subprocess: execMode === 'off' ? null : subprocess })
     return host.describe()
   }
   if (!host || stopped) throw new Error('No active host')
+  if (method === 'execute') return executors.get(params.key)(params.name, params.args)
   if (method === 'catalog') {
     if (params.guidance) return { instructions: guidance() }
     const tools = host.catalog()
@@ -46,14 +50,45 @@ async function shutdown() {
   await host?.close()
 }
 process.on('disconnect', () => shutdown().finally(() => process.exit()))
-process.on('message', async ({ id, method, params }) => {
-  let response
-  try { response = { id, value: await run(method, params) } }
-  catch (e) {
-    if (process.env.VIBE_MATH_DEBUG === '1') console.error(e)
-    response = { id, error: e.message || String(e) }
-  }
-  if (process.connected) process.send(response, err => {
-    if (err || stopped) process.exit(err ? 1 : 0)
-  })
-})
+
+const request = channel(process, run)
+const executors = new Map()
+const client = {
+  async start({ execute, ...spec }) {
+    const key = randomUUID()
+    const thread = await request('start', { key, spec })
+    executors.set(key, execute)
+    let pressure = 0
+    return {
+      ...thread,
+      async turn(data) {
+        const reply = await request('turn', { key, data })
+        pressure = reply.pressure
+        return reply.text
+      },
+      pressure: () => pressure,
+      compact: () => request('compact', { key }),
+      interrupt: () => request('interrupt', { key }),
+      dispose() { executors.delete(key); return request('dispose', { key }) },
+    }
+  },
+  close() { executors.clear() },
+}
+
+const subprocess = {
+  resolveExecutable: data => request('resolve', { data }),
+  spawn(spec) {
+    const key = randomUUID()
+    const collected = {}
+    let buffer = ''
+    const done = request('spawn', { key, spec }).then(reply => {
+      for (const name of ['stdout', 'stderr']) collected[name] = { readFrom: () => reply[name] }
+      return reply.outcome
+    })
+    const send = (method, data) => request(method, { key, data }).catch(() => {})
+    return {
+      collected, done, terminate: () => send('terminate'),
+      stdin: { write(text) { buffer += text }, end(text = '') { send('stdin', buffer + text) } },
+    }
+  },
+}

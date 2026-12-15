@@ -1,11 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn, execFileSync } from 'node:child_process'
-import { createInterface } from 'node:readline'
-import { mkdirSync, realpathSync, readFileSync } from 'node:fs'
+import { pluginClient } from './plugin-client.mjs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { once } from 'node:events'
 import { withProvider } from './provider.mjs'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -28,62 +26,8 @@ test('marketplace, plugin identity and both MCP entries agree', () => {
   assert.equal(stdio.cwd, '.')
 })
 
-export async function pluginClient(t, env, cwd) {
-  const cli = (...args) => JSON.parse(execFileSync('codex', [...args, '--json'], { cwd, env, encoding: 'utf8', timeout: 60000 }))
-  cli('plugin', 'marketplace', 'add', process.env.VIBE_MATH_TEST_MARKET || root)
-  assert.equal(cli('plugin', 'add', id).pluginId, id)
-  const found = cli('mcp', 'get', 'vibe_math')
-  assert.equal(found.enabled, true)
-  assert.ok(realpathSync(found.transport.cwd).includes('vibe-math'))
-  const p = spawn('codex', ['app-server', '--stdio', '--disable', 'apps'], { cwd, env, stdio: 'pipe' })
-  const pending = new Map()
-  let seq = 0
-  function request(method, params, notify = false) {
-    const job = Promise.withResolvers()
-    if (!notify) pending.set(++seq, job)
-    p.stdin.write(JSON.stringify({ method, params, ...(!notify && { id: seq }) }) + '\n')
-    if (!notify) return job.promise
-  }
-  p.stderr.on('data', b => { if (process.env.VIBE_MATH_DEBUG === '1') process.stderr.write(b) })
-  createInterface({ input: p.stdout }).on('line', line => {
-    const { id, result, error } = JSON.parse(line)
-    if (!pending.has(id)) return
-    if (error) pending.get(id).reject(new Error(error.message))
-    else pending.get(id).resolve(result)
-    pending.delete(id)
-  })
-  p.on('close', () => { for (const job of pending.values()) job.reject(new Error('Codex closed')) })
-  const close = async () => {
-    if (p.exitCode !== null || p.signalCode) return
-    p.stdin.end()
-    const stop = setTimeout(() => p.kill(), 6000)
-    await once(p, 'close')
-    clearTimeout(stop)
-  }
-  t.after(close)
-  await request('initialize', { clientInfo: { name: 'vibe_math_integration', version: '1.0.0' }, capabilities: { experimentalApi: true } })
-  request('initialized', {}, true)
-  const { thread } = await request('thread/start', { cwd, ephemeral: true, approvalPolicy: 'never', sandbox: 'read-only' })
-  const { data } = await request('skills/list', { cwds: [cwd], forceReload: true })
-  const skills = data.flatMap(d => d.skills).filter(s => s.pluginId === id && s.enabled)
-  assert.ok(skills.some(s => s.name.endsWith('vibe-math')), 'Skill was not loaded: ' + JSON.stringify(skills))
-  const servers = await request('mcpServerStatus/list', { detail: 'full' })
-  const server = servers.data.find(s => s.name === 'vibe_math')
-  assert.ok(server && Object.hasOwn(server.tools, 'vibe_open'), JSON.stringify(server?.toolsError))
-  const call = async (tool, args) => {
-    const result = await request('mcpServer/tool/call', { threadId: thread.id, server: 'vibe_math', tool, arguments: args })
-    assert.ok(!result.isError, JSON.stringify(result.content).slice(0, 350))
-    return JSON.parse(result.content[0].text)
-  }
-  return { call, close }
-}
-
 test('installed Codex plugin serves all six presets in a fresh home', { timeout: 120000 }, async t => {
   const { env, dir } = await withProvider(t, () => { throw new Error('Status must not call a model') })
-  // Remove the separate negative control from the worker fixture for this test.
-  const { writeFileSync } = await import('node:fs')
-  const config = join(dir, 'config.toml')
-  writeFileSync(config, readFileSync(config, 'utf8').split('[mcp_servers.unrelated]')[0])
   const cwd = join(dir, 'project')
   mkdirSync(cwd)
   const { call, close } = await pluginClient(t, env, cwd)
@@ -100,5 +44,45 @@ test('installed Codex plugin serves all six presets in a fresh home', { timeout:
     assert.equal((await call('vibe_events', { session })).workers.started, 0)
     await call('vibe_close', { session })
   }
+  await close()
+})
+
+test('installed V5 starts real Codex workers without loading the plugin recursively', { timeout: 60000 }, async t => {
+  const requests = []
+  const { env, dir } = await withProvider(t, request => {
+    requests.push(request)
+    if (requests.length === 1) return {
+      type: 'function_call', name: 'vibe_v5_task_list', id: 'fc_task', call_id: 'list_task', status: 'completed', arguments: '{}',
+    }
+    return JSON.stringify({ say: 'Checked the base case.', solved: false, contextPct: 1 })
+  })
+  const cwd = join(dir, 'project')
+  mkdirSync(cwd)
+  const { call, close } = await pluginClient(t, env, cwd)
+  const { session } = await call('vibe_open', { preset: 'v5', workspace: cwd, maxTurns: 2, parallel: 2 })
+  const act = (tool, args) => call('vibe_call', { session, tool, args })
+  await act('vibe_v5_configure', { problem: 'Prove 1+1=2.', project: 'demo', params: { finalPaper: false } })
+  const started = await act('vibe_v5_start', { researcherCount: 1, academician: true })
+  assert.equal(started.ok, true)
+  let cursor = 0
+  const events = []
+  for (let i = 0; i < 15; ++i) {
+    const update = await call('vibe_events', { session, after: cursor, waitMs: 1200 })
+    events.push(...update.events)
+    cursor = update.cursor
+    if (events.filter(e => e.kind === 'end').length >= 2) break
+  }
+  assert.equal(requests.length, 3, JSON.stringify(events).slice(-500))
+  const returned = requests.flatMap(req => req.input).find(item => item.type === 'function_call_output' && item.call_id === 'list_task')
+  assert.match(JSON.stringify(returned?.output), /tasks/)
+  for (const req of requests) {
+    const names = req.tools.map(t => t.name || t.type)
+    assert.ok(names.includes('vibe_v5_feedback'))
+    assert.ok(!names.some(name => name.includes('vibe_open') || name.includes('vibe_v5_start')))
+  }
+  assert.equal(new Set(events.filter(e => e.kind === 'thread').map(e => e.threadId)).size, 2)
+  assert.equal(events.filter(e => e.stopReason === 'completed').length, 2)
+  await act('vibe_v5_pause', {})
+  await call('vibe_close', { session })
   await close()
 })

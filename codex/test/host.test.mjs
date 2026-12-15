@@ -105,3 +105,37 @@ test('unknown packs and unsafe settings are refused before mounting', async t =>
   await assert.rejects(createHost({ preset: 'vmu', workspace, settings: { 'vmu.safety.pathPolicy': 'any' } }), /reserved/i)
   await assert.rejects(createHost({ preset: '../escape', workspace }), /preset/i)
 })
+
+test('a fast vote cannot settle while the next reviewer is still being admitted', async t => {
+  const workspace = scratch(t)
+  let admitting = false
+  const blocked = Promise.withResolvers()
+  const secondEntered = Promise.withResolvers()
+  let n = 0
+  const client = {
+    async start() {
+      if (++n === 2) {
+        admitting = true
+        secondEntered.resolve()
+        await blocked.promise
+        admitting = false
+      }
+      return { turn: async () => '{"Result":1}', dispose() {}, interrupt() {} }
+    },
+    close() {},
+  }
+  const host = await createHost({ workspace, preset: 'v2', maxTurns: 2 }, { client })
+  t.after(() => host.close())
+  const early = []
+  host.ctx.on('subagent/end', info => { if (admitting) early.push(info.id) })
+  const start = () => host.ctx.subagents.startActivation({ parent: host.root, label: 'reviewer', prompt: [{ text: 'Check' }] })
+  const a = await start()
+  const other = start()
+  await secondEntered.promise
+  await new Promise(resolve => setImmediate(resolve))
+  blocked.resolve()
+  const b = await other
+  await Promise.all([a.result, b.result])
+  assert.deepEqual(early, [])
+  await host.close()
+})

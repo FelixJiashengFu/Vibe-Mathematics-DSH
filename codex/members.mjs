@@ -35,6 +35,17 @@ export function createMembers({ root, ctx, ws, options, tools, emit, execute, re
   const vmu = options.preset.startsWith('vmu')
   let closed = false, started = 0, running = 0, reserved = 0, budget = options.maxTurns
   const queue = []
+  // Presets register a whole batch of reviewers sequentially with await.
+  // Never deliver the first vote while the roster is only partially built.
+  let admitting = 0, scheduled = false
+  function schedule() {
+    if (scheduled || admitting || closed || !queue.length) return
+    scheduled = true
+    setImmediate(() => {
+      scheduled = false
+      if (!admitting && !closed) dispatch()
+    })
+  }
   const get = id => {
     const a = agents.get(id)
     if (!a || a === root) throw new Error('No such active member: ' + id)
@@ -56,7 +67,7 @@ export function createMembers({ root, ctx, ws, options, tools, emit, execute, re
         running--
         job.agent.busy = false
         job.agent.current = null
-        dispatch()
+        schedule()
       })
     }
   }
@@ -64,7 +75,7 @@ export function createMembers({ root, ctx, ws, options, tools, emit, execute, re
     const job = { ...Promise.withResolvers(), prompt, agent, id: randomUUID() }
     agent.last = job.promise.catch(() => {})
     queue.push(job)
-    dispatch()
+    schedule()
     return job
   }
   async function run(job) {
@@ -143,6 +154,7 @@ export function createMembers({ root, ctx, ws, options, tools, emit, execute, re
       },
     }
     agents.set(id, agent)
+    admitting++
     try {
       await emit('agent/created', { agent })
       const assemble = listeners.get('system-prompt/assemble')
@@ -162,6 +174,7 @@ export function createMembers({ root, ctx, ws, options, tools, emit, execute, re
           return execute(name, args, agent)
         },
       })
+      if (client) record({ kind: 'thread', id, threadId: agent.thread.id, model: agent.thread.model })
       if (closed || !agents.has(id)) throw new Error('Host closed during activation')
       input.signal?.throwIfAborted()
       const job = enqueue(agent, task.prompt)
@@ -170,6 +183,9 @@ export function createMembers({ root, ctx, ws, options, tools, emit, execute, re
       reserved--
       await dispose(id).catch(() => {})
       throw error
+    } finally {
+      admitting--
+      schedule()
     }
   }
   async function sendMessage(sender, id, content, { signal } = {}) {

@@ -16,7 +16,7 @@ test('Codex threads execute scoped tools, keep context, deny inherited MCP and i
     if (requests.length === 3) return 'continued'
     gotHang.resolve()
     return null
-  })
+  }, { inherited: true })
   const c = new CodexClient({ env })
   t.after(() => c.close())
   const calls = []

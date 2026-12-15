@@ -82,7 +82,7 @@ function configFor(options, ws, member) {
 }
 
 export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4, timeoutMs = 300000,
-  model, provider, effort, packs, settings, session = 'default' }, { client, execMode = 'off' } = {}) {
+  model, provider, effort, packs, settings, session = 'default' }, { client, execMode = 'off', subprocess } = {}) {
   if (!PRESETS.includes(preset)) throw new Error('Unknown preset')
   const member = preset === 'vmu-member'
   const vmu = preset.startsWith('vmu')
@@ -96,7 +96,7 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
   const config = vmu ? configFor(options, ws, member) : {}
   const dir = vmu ? 'vmu' : preset
   const entry = await import('../vibe-math-' + dir + '/vibe-math-' + dir + '.js')
-  const sub = createSubprocess(ws, execMode)
+  const sub = subprocess === undefined ? createSubprocess(ws, execMode) : subprocess
   const release = ws.acquire(preset)
   const sessionId = 'session-codex-' + createHash('sha256').update(JSON.stringify([ws.root, preset, session])).digest('hex').slice(0, 24)
   const registry = new Map(), commands = new Map(), listeners = new Map()
@@ -193,7 +193,7 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
       for (const dispose of disposers.reverse()) {
         try { await dispose() } catch (err) { record({ kind: 'error', message: err.message }) }
       }
-    } finally { sub?.close(); release() }
+    } finally { sub?.close?.(); release() }
   }
   try {
     if (vmu) ctx.store = storage(ws)

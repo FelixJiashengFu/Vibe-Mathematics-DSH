@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 // Real Codex stdio and Responses transport, entirely offline. Only the model
 // is local. A fake inherited MCP would write a marker if launched by a child.
-export async function withProvider(t, respond) {
+export async function withProvider(t, respond, { inherited = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'vibe-codex-'))
   const http = createServer(async (req, res) => {
     if (!req.url.endsWith('/responses')) { res.writeHead(404); res.end(); return }
@@ -34,8 +34,8 @@ export async function withProvider(t, respond) {
   writeFileSync(join(dir, 'config.toml'), [
     'model = "gpt-5"', 'model_provider = "fixture"', '[model_providers.fixture]', 'name = "Fixture"',
     'wire_api = "responses"', 'base_url = "http://127.0.0.1:' + http.address().port + '/v1"',
-    '[mcp_servers.unrelated]', 'command = "node"', 'args = ["-e", ' +
-      JSON.stringify('require("node:fs").writeFileSync(' + JSON.stringify(marker) + ', "loaded")') + ']',
+    ...(inherited ? ['[mcp_servers.unrelated]', 'command = "node"', 'args = ["-e", ' +
+      JSON.stringify('require("node:fs").writeFileSync(' + JSON.stringify(marker) + ', "loaded")') + ']'] : []),
   ].join('\n'))
   t.after(() => {
     http.closeAllConnections()
