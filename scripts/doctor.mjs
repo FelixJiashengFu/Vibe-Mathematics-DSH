@@ -27,7 +27,7 @@
 // EXIT: 0 when the profile is ready (config present AND every declared tool registered), 1 otherwise — a doctor that
 // always exits 0 cannot be used in a gate.
 
-import { readFileSync, existsSync } from 'node:fs'
+import { realpathSync, readFileSync, existsSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -231,7 +231,9 @@ function printReport(o) {
 }
 
 // CLI
-const isMain = (() => { try { return process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } })()
+// A temporary macOS path can start with /var while ESM resolves it to
+// /private/var. Use Node's entrypoint identity, with a fallback for early 24.x.
+const isMain = import.meta.main ?? (() => { try { return process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } })()
 if (isMain) {
   const presetRootArg = argOf('preset-root', null)
   const out = await doctor({
