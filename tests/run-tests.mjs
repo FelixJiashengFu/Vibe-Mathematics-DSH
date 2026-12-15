@@ -1503,6 +1503,9 @@ if (has('scope-report')) {
     legacySubstringDrops: jobs.filter((j) => VMU_EXCLUDE.some((r) => baseOf(j.file).includes(r.value))).map((j) => baseOf(j.file)).sort(),
     anchoredDrops: jobs.filter((j) => vmuExcludeRule(baseOf(j.file))).map((j) => baseOf(j.file)).sort(),
   }, null, 2))
+  // A large JSON report may still be queued when stdout is a pipe (e.g.
+  // audit-readme-counts on macOS). Wait for the last byte before exit.
+  await new Promise(resolve => process.stdout.write('', resolve))
   process.exit(0)
 }
 
@@ -1828,4 +1831,5 @@ if (has('write-baseline')) {
     }
   }
 }
+if (process.stdout.writableNeedDrain) await new Promise(resolve => process.stdout.write('', resolve))
 process.exit(exitCode)
