@@ -65,14 +65,26 @@ const scopeOf = (n) => (Object.prototype.hasOwnProperty.call(TOOL_SCOPES, n) ? T
   const nextRow = yaml.indexOf('\n      - id:', memberStart)
   const memberBlock = yaml.slice(memberStart, nextRow === -1 ? undefined : nextRow)
   const m = memberBlock.match(/packToolAllow:\n((?:\s+- [^\n]+\n)+)/)
-  ok(/- id: vibe-math-vmu\n {12}name: [^\n]+\n {12}config:\n {14}packToolAllow:/.test(memberBlock),
-    'the member allow-list reaches the plugin config inside the composition')
   ok(m !== null, '★ the member row carries a DERIVED packToolAllow list')
   const derived = m ? m[1].split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.replace(/^- /, '')) : []
   ok(MEMBER_SAFE_TOOLS.length > 0 && derived.length > 0 && derived.length === MEMBER_SAFE_TOOLS.length, 'the row lists exactly the declaration (non-vacuous)', [derived.length, MEMBER_SAFE_TOOLS.length])
   ok(derived.every((n) => MEMBER_SAFE_TOOLS.includes(n)) && MEMBER_SAFE_TOOLS.every((n) => derived.includes(n)),
     '★ the row and the declaration are the SAME SET (hand-copied drift fails here)',
     derived.filter((n) => !MEMBER_SAFE_TOOLS.includes(n)))
+  const { apply } = await import('../preset-declaration.js')
+  let registered
+  const ctx = {
+    effect: fn => fn(),
+    get: name => name === 'agentPresets' ? { register(row) { registered = row; return () => {} } } : undefined,
+  }
+  const id = 'vibe-math-vmu-member'
+  const plugins = [{ id: 'vibe-math-vmu', config: { packs: ['v5r'] } }, { id: 'unrelated' }]
+  apply(ctx, { id, plugins, packToolAllow: derived })
+  await new Promise(resolve => setImmediate(resolve))
+  const delivered = registered.plugins[0].config
+  ok(delivered.packToolAllow === derived && delivered.packs[0] === 'v5r',
+    'the registered plugin receives the seat allow-list alongside deployment settings')
+  ok(!registered.plugins[1].config && !plugins[0].config.packToolAllow, 'other rows and source configuration are untouched')
   ok(!memberBlock.includes('vibe_v5_verdict_final'), 'the member row does not offer the final-verdict face')
   const officeStart = yaml.indexOf('- id: preset-vibe-math-vmu\n')
   const officeBlock = officeStart > 0 ? yaml.slice(officeStart, memberStart) : ''

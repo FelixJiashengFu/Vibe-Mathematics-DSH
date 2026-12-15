@@ -62,7 +62,7 @@ const ok = (cond, label, detail) => {
 
 // ── the file index (built from the REAL repo, even in counterexample mode, so a copied doc is judged against
 //    the real tree — which is exactly the drift we are hunting) ──────────────────────────────────────────────
-const INDEX_ROOTS = ['vibe-math-vmu', 'vibe-math-v5r', 'vibe-math-v4', 'vibe-math-v5', 'tests', 'scripts', 'docs']
+const INDEX_ROOTS = ['vibe-math-vmu', 'vibe-math-v2', 'vibe-math-v3', 'vibe-math-v4', 'vibe-math-v5', 'tests', 'scripts', 'docs']
 const EXT = /\.(?:js|mjs|cjs|md|json|jsonc|txt|yml|yaml|lean)$/i
 const files = []
 const walk = (d, depth = 0) => {
@@ -154,31 +154,16 @@ function historicalLines(lines) {
   return out
 }
 
-/**
- * ★ THE NAMED BACKLOG. Two out-of-range references that this round FOUND and could NOT fix (they live outside the
- * task's write scope). They are recorded here rather than silenced, following the repo's graded-backlog idiom
- * (`audit-code-size`: recorded, must not grow, each must STILL violate, and the predicate is proven to bite):
- *   · no finding may appear that is NOT on this list (a new one is RED);
- *   · every listed item must still be violated (fixing it without deleting its row is RED, so the list cannot
- *     go stale and become a dumping ground);
- *   · every row states a reason.
- */
-export const KNOWN_OUT_OF_RANGE = Object.freeze([
-  // ★ G4 (round 18): the five presets were archived and `vibe-math-vmu/agent.cordis.yml` was subsequently
-  // shortened, so HISTORICAL references in `docs/acceptance/**` point past its end. Those docs are history and
-  // must not be rewritten, so they stay recorded here (with the reason) instead of being silently corrected.
-  // ★ 2026-11-17 (B3): the two `docs/COMPAT-AUDIT-ROUND2.md` rows were FIXED at the source — the F-4b table no
-  // longer carries file:line references for deleted presets — so their backlog rows were DELETED in the same
-  // change (the gate's rule: a fixed reference must lose its row, otherwise the list goes stale).
-  { doc: 'docs/acceptance/03-v5r-full-inventory.md', docLine: 2063, ref: 'agent.cordis.yml:294-295', why: '历史 acceptance 记录：当时 vmu agent.cordis.yml 更长（现 207 行）；按“历史 acceptance 不改写”保留原行号' },
-  { doc: 'docs/acceptance/03-v5r-full-inventory.md', docLine: 2295, ref: 'agent.cordis.yml:294-295', why: '历史 acceptance 记录：当时 vmu agent.cordis.yml 更长（现 207 行）；按“历史 acceptance 不改写”保留原行号' },
-  { doc: 'docs/acceptance/phase6-v3-prompt-parity.md', docLine: 71, ref: 'agent.cordis.yml:141-264', why: '历史 acceptance 记录：当时 vmu agent.cordis.yml 更长（现 207 行）；按“历史 acceptance 不改写”保留原行号' },
-  { doc: 'docs/acceptance/phase6-v3-prompt-parity.md', docLine: 73, ref: 'agent.cordis.yml:322-333', why: '历史 acceptance 记录：当时 vmu agent.cordis.yml 更长（现 207 行）；按“历史 acceptance 不改写”保留原行号' },
-  { doc: 'docs/acceptance/phase6-v3-prompt-parity.md', docLine: 333, ref: 'agent.cordis.yml:322-333', why: '历史 acceptance 记录：当时 vmu agent.cordis.yml 更长（现 207 行）；按“历史 acceptance 不改写”保留原行号' },
-  { doc: 'docs/acceptance/phase6-v3-prompt-parity.md', docLine: 412, ref: 'agent.cordis.yml:322-333', why: '历史 acceptance 记录：当时 vmu agent.cordis.yml 更长（现 207 行）；按“历史 acceptance 不改写”保留原行号' },
-  { doc: 'docs/acceptance/v5r-inventory-c.md', docLine: 555, ref: 'agent.cordis.yml:294-295', why: '历史 acceptance 记录：当时 vmu agent.cordis.yml 更长（现 207 行）；按“历史 acceptance 不改写”保留原行号' },
-  { doc: 'docs/acceptance/v5r-inventory-c.md', docLine: 787, ref: 'agent.cordis.yml:294-295', why: '历史 acceptance 记录：当时 vmu agent.cordis.yml 更长（现 207 行）；按“历史 acceptance 不改写”保留原行号' },
+// The historical reports refer to the preset they audited. Multiple live
+// presets now share this basename. Resolve these citations against their
+// actual archived sources so the bounds check still exercises every one.
+import { legacyFile } from './_lib/legacy-presets.mjs'
+const historicalSources = new Map([
+  ['docs/acceptance/03-v5r-full-inventory.md', 'vibe-math-v5r'],
+  ['docs/acceptance/v5r-inventory-c.md', 'vibe-math-v5r'],
+  ['docs/acceptance/phase6-v3-prompt-parity.md', 'vibe-math-v3'],
 ])
+export const KNOWN_OUT_OF_RANGE = Object.freeze([])
 /**
  * A doc that cites one file several times writes the follow-ups as SHORTHAND on the same line: `f.js:531`, `:564`
  * and `f.js:235,581`. Those bare numbers are only followed when they CONTIGUOUSLY continue a full reference that
@@ -246,7 +231,8 @@ for (const doc of docs) {
       const ref = m[1]
       const start = Number(m[2])
       const end = m[3] === undefined ? null : Number(m[3])
-      const r = resolveRef(ref)
+      const archived = ref === 'agent.cordis.yml' && historicalSources.get(display(doc))
+      const r = archived ? { file: legacyFile(archived, ref) } : resolveRef(ref)
       if (!r.file) { skipped[r.why] = (skipped[r.why] || 0) + 1; continue }
       resolved++
       const length = lineCount(r.file)

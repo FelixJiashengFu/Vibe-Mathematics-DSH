@@ -1836,12 +1836,18 @@ if (SELF_PROBE) {
   }
   const adapter = hm.createHostAdapter({ ctx, kernel, settings: {} })
   ok(adapter.visibleToolsOf('member').tools.join() === 'later', '0.3 live visibility uses tools.getAll(agent)')
-  for (const declarations of [[], [{ name: 'at-capture' }]]) {
+  const renderStep = async declarations => {
     const presentation = { sections: [], contexts: [] }
     await hook(presentation, { agent, scope: agent, toolStep: { agent, declarations } }, async () => presentation)
-    ok(trace.effectiveWireSource === 'context.toolStep.declarations' && trace.effectiveCount === declarations.length,
-      '0.3 prompt reports the captured step, including a step with no tools', trace.effectiveWireSource)
+    return presentation.sections.find(section => section.name === 'v5r-effective-tools')?.text
   }
+  const empty = await renderStep([])
+  ok(trace.effectiveWireSource === 'context.toolStep.declarations' && trace.effectiveCount === 0 && empty?.includes('0 个'),
+    '0.3 preserves an explicitly empty tool step', empty)
+  const captured = await renderStep([{ name: 'at-capture' }])
+  ok(trace.effectiveWireSource === 'context.toolStep.declarations' && trace.effectiveCount === 1 &&
+    captured?.includes('at-capture') && !captured.includes('later'),
+    '0.3 shows the exact tool captured before the live registry changed', captured)
 }
 
 // ── P0-c (ROUND-1 audit C#14): MODEL USAGE → BUDGET, AND AN UNWIRED METER IS NAMED ─────────────────────────────

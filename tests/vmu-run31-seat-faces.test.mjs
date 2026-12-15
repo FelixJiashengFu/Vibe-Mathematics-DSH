@@ -418,9 +418,6 @@ try {
   ok(tempAfter.vibe_v5_verdict_final === false && tempAfter.vibe_v5_message === false
     && kernel.memberFaceGate({ member: seats.temp, toolName: 'vibe_v5_lean_run' }).ok === false,
     '★ temp: still cannot rule or impersonate, and A8 keeps Lean closed too — the scope neither widens nor steals a declared face (it can only take tools away)')
-} finally {
-  await rm(root, { recursive: true, force: true })
-}
 
 // ── ⑩ THE CONSUMER SIDE: even if someone HANDS the kernel an `allow` array, a seat deny is not overruled ─────────────
 // Moved here from tests/audit-member-scope.test.mjs: that family is contractually "read the source / pure functions,
@@ -453,6 +450,12 @@ try {
     && kernel.memberFaceGate({ member: 'r-inv', toolName: 'vibe_v5_say' }).ok === true,
     '★★★ END-TO-END: the widened name is still REFUSED at the call-time gate, while the permitted one passes')
   kernel.clearMemberToolOverride('r-inv')
+}
+} finally {
+  // The last consumer assertion also mutates the live kernel. Let its
+  // shutdown journal finish before removing the temporary directory.
+  for (const cleanup of b.handle.cleanups) await cleanup()
+  await rm(root, { recursive: true, force: true, maxRetries: 3 })
 }
 
 console.log('')

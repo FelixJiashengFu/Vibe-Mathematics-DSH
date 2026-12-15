@@ -103,6 +103,18 @@ export function overlayForPreset(id) {
   return got && typeof got === 'object' ? got : {}
 }
 
+// A deployment may supply its own config block for the VMU plugin. Pass the
+// member boundary to that plugin only after the deployment overlay has merged.
+// The registry accepts plugins, but does not forward arbitrary preset metadata.
+function compositionFor(config, warn) {
+  const plugins = applyOverlay(config.plugins, overlayForPreset(config.id), warn)
+  if (config.id !== 'vibe-math-vmu-member') return plugins
+  if (!Array.isArray(config.packToolAllow) || !config.packToolAllow.length) {
+    throw new Error('VMU member preset is missing its pack tool allow-list')
+  }
+  return applyOverlay(plugins, { 'vibe-math-vmu': { packToolAllow: config.packToolAllow } }, warn)
+}
+
 /** Register one declaration and own its disposer for the lifetime of this fiber. */
 function registerDeclaration(ctx, config) {
   const presets = ctx.get('agentPresets')
@@ -135,7 +147,7 @@ function registerDeclaration(ctx, config) {
       // the first version merged nothing, and why an unmatched key produced no warning (an empty overlay has no keys to
       // test). Deferring the read to this microtask means every row of the layer has been applied by the time it runs.
       .then(() => presets.register(Object.assign({}, base, {
-        plugins: applyOverlay(config.plugins, overlayForPreset(config.id), warn),
+        plugins: compositionFor(config, warn),
       })))
       .then((unregister) => {
         // Unregistering runs the preset's whole scope disposer, so it can reject. An unhandled

@@ -158,15 +158,7 @@ function buildComposition(v, drops = null) {
       .replaceAll('{{cwd}}/VibeMath/', './VibeMath/')
   }
   if (body.includes('{{cwd}}')) throw new Error('unsupported cwd template in ' + v)
-  if (drops !== null) {
-    body = dropRows(body.split('\r\n').join('\n'), drops)
-    // Only config.plugins is forwarded to the registry. Scope the allow-list
-    // to the framework plugin itself, where host.js actually reads it.
-    const plugin = "  name: 'dsh-vibe-math/vibe-math-vmu/vibe-math-vmu.js'"
-    if (body.split(plugin).length !== 2) throw new Error('missing or duplicate VMU member plugin')
-    const config = ['  config:', '    packToolAllow:', ...MEMBER_SAFE_TOOLS.map(n => '      - ' + n)]
-    body = body.replace(plugin, [plugin, ...config].join('\n'))
-  }
+  if (drops !== null) body = dropRows(body.split('\r\n').join('\n'), drops)
   return body.replace(/\s*$/, '\n').split('\n').map((l) => (l === '' ? '' : '          ' + l)).join('\n')
 }
 
@@ -253,6 +245,8 @@ ${buildComposition(v)}`
         name: ${JSON.stringify(memberMeta.name + ' · 成员席')}
         description: ${JSON.stringify(memberDescription)}
         order: 26
+        packToolAllow:
+${MEMBER_SAFE_TOOLS.map((n) => '          - ' + n).join('\n')}
         plugins:
 ${buildComposition('vmu', MEMBER_DROP)}`
   return head + sections + memberSection
