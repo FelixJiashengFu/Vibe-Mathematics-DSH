@@ -82,10 +82,11 @@ function configFor(options, ws, member) {
 }
 
 export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4, timeoutMs = 300000,
-  model, provider, effort, packs, settings, session = 'default' }, { client, execMode = 'off', subprocess } = {}) {
+  model, provider, effort, packs, settings, project, institute, session = 'default' }, { client, execMode = 'off', subprocess } = {}) {
   if (!PRESETS.includes(preset)) throw new Error('Unknown preset')
   const member = preset === 'vmu-member'
   const vmu = preset.startsWith('vmu')
+  if (preset !== 'v5' && (project || institute)) throw new Error('Use project and institute selectors only for V5')
   if (!vmu && (packs || settings)) throw new Error('Packs and settings require VMU')
   if (member && maxTurns) throw new Error('Member seats cannot launch other members')
   if (!/^[\p{L}\p{N}_.-]{1,64}$/u.test(session)) throw new Error('Invalid session key')
@@ -99,6 +100,23 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
   const sub = subprocess === undefined ? createSubprocess(ws, execMode) : subprocess
   const release = ws.acquire(preset)
   const sessionId = 'session-codex-' + createHash('sha256').update(JSON.stringify([ws.root, preset, session])).digest('hex').slice(0, 24)
+  const selectionFile = 'VibeMath/.codex-' + sessionId + '.json'
+  const validateSelection = pointer => {
+    for (const part of [pointer.project, pointer.institute]) {
+      if (typeof part !== 'string' || !part.trim() || /[\\/\0]/.test(part) || part === '.' || part === '..') throw new Error('Invalid V5 project or institute')
+    }
+    return { project: pointer.project, institute: pointer.institute }
+  }
+  function selection() {
+    if (project || institute) return validateSelection({ project: project || 'default', institute: institute || 'institute' })
+    const file = ws.resolve(selectionFile)
+    if (fs.existsSync(file)) return validateSelection(JSON.parse(fs.readFileSync(file, 'utf8')))
+  }
+  async function remember(value) {
+    if (preset === 'v5' && value?.ok && value.project && value.institute) {
+      await ws.fs.writeText(await ws.fs.resolve(selectionFile), JSON.stringify(validateSelection(value)))
+    }
+  }
   const registry = new Map(), commands = new Map(), listeners = new Map()
   const files = workspaceTools(ws)
   const disposers = [], sections = [], journal = []
@@ -163,6 +181,9 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
     const spec = (child ? tools().filter(t => memberTool(t.name, vmu)) : visible()).find(t => t.name === name)
     if (!spec) throw new Error('Tool not available for this seat: ' + name)
     if (!child && launch.test(name)) members.assertBudget()
+    if (preset === 'v5' && name === 'vibe_v5_configure') {
+      validateSelection({ project: args.project ?? 'default', institute: args.institute ?? 'institute' })
+    }
     if (name === 'vibe_vmu_set' && Object.keys(args).some(k => RESERVED.test(k) || RESERVED.test(args[k]))) {
       throw new Error('Reserved VMU setting')
     }
@@ -175,6 +196,7 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
     let value
     try {
       value = result(await spec.execute(args, exec))
+      if (name === 'vibe_v5_configure' && !child) await remember(value)
       const after = await emit('tools/post-execute', exec, value)
       if (after?.kind === 'block') throw new Error(String(after.feedback))
       if (after?.kind === 'accept') value = after.value
@@ -198,7 +220,9 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
   try {
     if (vmu) ctx.store = storage(ws)
     members = createMembers({ root, ctx, ws, options, tools, emit, execute, record, client })
-    handle = await entry.apply(ctx, config)
+    handle = entry.mountWorkspace
+      ? await entry.mountWorkspace(ctx, root, preset === 'v5' ? selection() : undefined)
+      : await entry.apply(ctx, config)
     await handle?.ready?.()
     if (vmu) {
       const report = handle.packReport()
@@ -225,7 +249,9 @@ export async function createHost({ workspace, preset, maxTurns = 0, parallel = 4
       if (!cmd || closed) throw new Error('Unknown command: ' + name)
       if (/^(start|resume|hire|add|message|agent|run)\b/i.test(rawInput)) members.assertBudget()
       const reply = await cmd.handler({ agent: root, rawInput })
-      return { kind: reply.kind, result: result(reply.text) }
+      const value = result(reply.text)
+      if (/^configure\b/.test(rawInput)) await remember(value)
+      return { kind: reply.kind, result: value }
     },
     addTurns(count) {
       if (member) throw new Error('Member seats cannot launch other members')

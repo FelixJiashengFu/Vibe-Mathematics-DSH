@@ -375,6 +375,12 @@ function hostChildLimitHint(limit) {
 }
 
 export function apply(ctx) {
+  return mountWorkspace(ctx)
+}
+
+// A single-workspace host can inspect a cold project without starting the
+// scheduler. The DSH mount remains lazy and resolves its own session roots.
+export function mountWorkspace(ctx, initialRoot, selection) {
   const subagents = ctx.subagents
   // Directory installs on 0.1.x have no package-level modules.
   const modern = typeof subagents.startActivation === 'function'
@@ -1054,8 +1060,9 @@ export function apply(ctx) {
 
     // ---- ephemeral (never persisted; rebuilt on resume) -------------------
     let params = Object.assign({}, DEFAULT_PARAMS)
-    let project = 'default'
-    let instituteName = 'institute'
+    const initial = rootAgent === initialRoot ? selection : null
+    let project = initial?.project || 'default'
+    let instituteName = initial?.institute || 'institute'
     let key = project + '::' + instituteName
     let phase = 'idle'
     let running = false, autoDone = false
@@ -7468,6 +7475,10 @@ export function apply(ctx) {
         if (nkey !== key) {
           // The requested key lives in a DIFFERENT state file. Read that file first: a
           // previously-run institute must be adopted, never overwritten with an empty one.
+          // loadAt moves the file backend to the destination. Reading the old
+          // institute afterwards would start a competing reload under the old
+          // key and could return default parameters for the just-saved project.
+          const hasCurrentRoster = inst().members.length > 0
           const stored = await instituteAt(np, ni, nkey)
           if (stored && Array.isArray(stored.members) && stored.members.length) {
             key = nkey
@@ -7476,7 +7487,7 @@ export function apply(ctx) {
             patch.project = np
             patch.institute = ni
             identitySwitched = true
-          } else if (!inst().members.length) {
+          } else if (!hasCurrentRoster) {
             key = nkey
             project = np
             instituteName = ni
@@ -7484,6 +7495,7 @@ export function apply(ctx) {
             patch.institute = ni
             identitySwitched = true
           } else {
+            await awaitBackendLoad()
             return { ok: false, code: 'V5_INSTITUTE_STATE', message: 'this session already holds an institute; use a new session to found another' }
           }
         }

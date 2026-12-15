@@ -11,13 +11,13 @@ Use the local vibe_math MCP tools. Preserve the requested preset and working dir
 2. Use `vibe_catalog` with the session and guidance=true for preset-specific office instructions. Query the exact tool name for its schema. Send that name and an args object to `vibe_call`. Keep DSH-specific host instructions scoped to the research protocol. Use `vibe_command` for classic command lines.
 3. Inspect status before changing anything. A progress check never needs a model budget. For authorized research, use maxTurns when opening or add a bounded number of turns with `vibe_budget`. Budget covers member turns, not tokens. Honor any user limit. Never automatically top up or bypass approval gates.
 4. Poll `vibe_events` with after set to the previous cursor and waitMs up to 25000. Check the preset status and report. A queued action or submitted proof is not a result. For pending or paginated results use `vibe_result` with the same session and job, then offset=next until next is null. Never repeat a pending write.
-5. Pause before closing active work. Use `vibe_close` when finished. After a restart reopen the same directory, session key, preset and packs, inspect status and use resume for existing work. Never take over another session's lock without checking.
+5. Pause before closing active work. Use `vibe_close` when finished. After a restart reopen the same directory, session key, preset and packs. Inspect status before resuming. For a named V5 project from another host, set project and institute on vibe_open to inspect it without reconfiguring. Never take over another session's lock without checking.
 
 ## Choose a preset
 
 - v2 uses probabilistic scheduling and JSON. v3 adds a planner and Markdown method library. Start with vibe_math_status, vibe_math_new_project and vibe_math_add_problem (id and description). Use vibe_math_start, vibe_math_report, vibe_math_list_decisions and vibe_math_decide as needed.
 - v4 uses self-organizing residents. v5 uses an institute with a chair and a voting threshold. Use vibe_v4_configure or vibe_v5_configure with project and problem before start. Use the same prefix for status, report, pause and resume.
-- vmu is the framework. Choose packs ["v5r"] for the institute or omit packs for a custom workflow. Inspect vibe_vmu_status and the actual tool catalog before configuring turns. vmu-member is a restricted participant, never the office.
+- vmu is the framework. Choose packs ["v5r"] for the institute or omit packs for a custom workflow. Inspect vibe_vmu_status and the actual tool catalog before configuring turns. Supply the original vmu.turn.objective under settings at every open. Check vibe_vmu_control with action=status on restart. Resume only a paused kernel. A running kernel can accept the next requested step. Use vibe_v5_report for the office summary. vmu-member is a restricted participant, never the office.
 - When the user has not selected a preset, favor v3 for a new proof with reusable lemmas. Do not convert existing projects silently.
 
 ## Evidence

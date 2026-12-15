@@ -19,6 +19,8 @@ const tools = [
   tool('vibe_open', 'Mount one Vibe Mathematics preset in an existing absolute research directory. Reopen with the same preset, directory and session key for stable project pointers. No member turns unless budgeted.', {
     workspace: { ...str, description: 'Absolute path to a dedicated research directory in the user’s project. Use the same workspace for recovery.' },
     preset: { ...str, enum: PRESETS }, session: { ...str, description: 'Optional stable key, default default. This is not the returned ID.' },
+    project: { ...str, description: 'Optional existing V5 project to inspect without reconfiguring it.' },
+    institute: { ...str, description: 'Optional V5 institute in that project.' },
     packs: { type: 'array', items: { ...str, enum: PACKS }, description: 'VMU only. Use ["v5r"] for an institute, [] for the framework.' },
     settings: { ...obj, description: 'VMU only. Dotted vmu.* keys. Safety and child policy are fixed.' },
     maxTurns: { ...uint, maximum: 10000, description: 'Authorized member model turns across all threads, default zero. Separate from tokens or tool calls.' },

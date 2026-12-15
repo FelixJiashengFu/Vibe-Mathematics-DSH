@@ -76,17 +76,21 @@ V2 and V3 share tool names. The session determines which implementation runs. Pa
 ### VMU
 
 ```text
-vibe_open     {"workspace":"/absolute/path/to/institute","preset":"vmu","packs":["v5r"],"maxTurns":6}
+vibe_open     {"workspace":"/absolute/path/to/institute","preset":"vmu","packs":["v5r"],"maxTurns":6,"settings":{"vmu.turn.objective":"Prove that every eigenvalue of a real symmetric matrix is real."}}
 vibe_call     {"session":"ID","tool":"vibe_vmu_status"}
 vibe_call     {"session":"ID","tool":"vibe_v5_configure","args":{"project":"spectral","problem":"Prove that every eigenvalue of a real symmetric matrix is real."}}
 vibe_call     {"session":"ID","tool":"vibe_v5_start","args":{"academician":true,"researcherCount":2}}
 vibe_call     {"session":"ID","tool":"vibe_vmu_turn","args":{"op":"step"}}
-vibe_call     {"session":"ID","tool":"vibe_v5_overview"}
+vibe_call     {"session":"ID","tool":"vibe_v5_report"}
 ```
 
 A `step` advances one member. For a bounded series use `drive` with `rounds`. Omit `packs` for a bare framework, or select shipped packs from `institute-min`, `research-core`, `v3`, `v3-core`, `v5r` and `example-data`. The applied ID for `v5r` is `v5r-core`. Pass dotted `vmu.*` keys in `settings`. The host controls path, safety and child-seat settings. Only bundled packs can be selected. Check the live schema for each pack before supplying arguments.
 
+A setting marked `THIS PROCESS ONLY` expires at shutdown. Repeat the original `settings` on open, including the objective. Check `vibe_vmu_control` with `{"action":"status"}` before resuming. A restored roster can already have a running controller. Only a paused controller needs a resume call. A running controller is ready for the next requested step.
+
 ## Storage and recovery
+
+To inspect an existing V5 institute, pass its `project` and `institute` names to `vibe_open`. This selects its saved state without reconfiguring it. Codex remembers the last successful V5 configuration for each session key.
 
 - Use a dedicated directory. Classic state lives under `VibeMath/`. VMU uses `vmu/` and the research workspace. Opening a deployment can initialize state and lock files.
 - One Codex deployment owns each data directory at a time. Before switching from DSH to Codex or back, pause, let work settle, close the old session and back up the project. The two hosts have independent locks. Avoid concurrent writers.

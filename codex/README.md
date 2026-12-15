@@ -72,17 +72,21 @@ V2 和 V3 共享一组工具名，实际调用由会话选择。经典命令通�
 ### VMU
 
 ```text
-vibe_open     {"workspace":"/absolute/path/to/institute","preset":"vmu","packs":["v5r"],"maxTurns":6}
+vibe_open     {"workspace":"/absolute/path/to/institute","preset":"vmu","packs":["v5r"],"maxTurns":6,"settings":{"vmu.turn.objective":"证明实对称矩阵的特征值为实数。"}}
 vibe_call     {"session":"ID","tool":"vibe_vmu_status"}
 vibe_call     {"session":"ID","tool":"vibe_v5_configure","args":{"project":"spectral","problem":"证明实对称矩阵的特征值为实数。"}}
 vibe_call     {"session":"ID","tool":"vibe_v5_start","args":{"academician":true,"researcherCount":2}}
 vibe_call     {"session":"ID","tool":"vibe_vmu_turn","args":{"op":"step"}}
-vibe_call     {"session":"ID","tool":"vibe_v5_overview"}
+vibe_call     {"session":"ID","tool":"vibe_v5_report"}
 ```
 
 `step` 推进一个成员。`drive` 的 `rounds` 限制推进次数。打开 VMU 时省略 `packs` 可用基础框架。要使用附带的机制，可选择 `institute-min`、`research-core`、`v3`、`v3-core`、`v5r` 或 `example-data`。`v5r` 安装后会显示内部名称 `v5r-core`。`settings` 接受点分的 `vmu.*` 键，安全策略、路径和成员席设置由宿主管理。仅接受随插件提供的 pack。不同 pack 的参数有区别，请先查询对应工具的定义。
 
+回执中标记为 `THIS PROCESS ONLY` 的设置只在当前进程生效。重新打开时传入原来的 `settings`，尤其是研究目标 `vmu.turn.objective`。先用 `vibe_vmu_control` 查询 `{"action":"status"}`。若显示 `paused`，再调用恢复工具。若已经是 `running`，可按用户要求直接推进下一步。
+
 ## 数据与恢复
+
+首次查看已有的 V5 研究所时，在 `vibe_open` 中指定 `project` 和 `institute` 即可读取其状态，无需重新配置。Codex 会按会话键记住上次配置成功的 V5 项目和研究所。
 
 - `workspace` 必须是已有的专用绝对目录。经典研究数据保存在 `VibeMath/`，VMU 使用 `vmu/` 及其工作目录。使用自己的项目时保留这些目录。首次读取可能初始化状态和锁文件。
 - 同一数据目录同时只允许一个 Codex 宿主拥有写入权。切换 DSH 和 Codex 前，先暂停、等待落盘、关闭旧会话并备份。两个宿主的锁相互独立。不要让它们同时写一份项目。

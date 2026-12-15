@@ -285,6 +285,12 @@ import {
 // and spawn children under the wrong parent session. Each session gets its own
 // Session instance below via makeSession(rootAgent, sessionId).
 export function apply(ctx) {
+  return mountWorkspace(ctx)
+}
+
+// A single-workspace host can inspect a cold project without starting the
+// scheduler. The DSH mount remains lazy and resolves its own session roots.
+export function mountWorkspace(ctx, initialRoot) {
   const subagents = ctx.subagents
   // Directory installs on 0.1.x have no package-level modules.
   const modern = typeof subagents.startActivation === 'function'
@@ -5430,6 +5436,10 @@ try { const t = await fs.resolve('current.' + safeId(sessionId) + '.json', { cwd
     onChildEnd: onChildEnd,
     dispatchVibeCommand: dispatchVibeCommand,
     handlers: handlers,
+    async loadSnapshot() {
+      currentProject = await readCurrentProject()
+      await loadKnowledgeBase()
+    },
     refreshProject: async function () { if (rootAgent) currentProject = await readCurrentProject() },
     getRunning: function () { return scheduler.running },
     // apply 级心跳用（修订 §A2）：running=false 之后 scheduleTick() 是空操作，论文的排队重试
@@ -5609,6 +5619,7 @@ try { const t = await fs.resolve('current.' + safeId(sessionId) + '.json', { cwd
       }
     })
   })
+  if (initialRoot) return Promise.resolve(modern).then(() => getSession(initialRoot).loadSnapshot())
   if (modern) return modern.then(() => undefined)
 }
 

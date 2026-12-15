@@ -176,6 +176,12 @@ function hostChildLimitHint(limit){
 }
 
 export function apply(ctx) {
+  return mountWorkspace(ctx)
+}
+
+// A single-workspace host can inspect a cold project without starting the
+// scheduler. The DSH mount remains lazy and resolves its own session roots.
+export function mountWorkspace(ctx, initialRoot) {
   // math_computation (v5-style structure, per-session module instances):
   //   1. a THROWAWAY capture-only host yields the frozen tool face (name/description/schema) once;
   //   2. the tool is registered ONCE with a router that resolves the CALLING session;
@@ -4126,6 +4132,12 @@ frozenParticipants: (activeRosterSnapshot()||{}).rosterSnapshot||null,   // depr
     function setPause(){ clearHeartbeat(); running=false; return {ok:true,message:'paused'} }
 
     return {
+      async loadSnapshot() {
+        currentProject = await readCurrentProject()
+        await loadAll()
+        await loadSettings()
+        running = false // persisted workers do not exist in a fresh host
+      },
       sessionId, running:()=>running, autoDone:()=>autoDone, phase:()=>phase,
       onResidentEnd, start, resume, status, report, addMember, removeMember, setParams,
       // live-Agent cache for the real /compact path (see `liveAgents`): the child is
@@ -4498,6 +4510,7 @@ frozenParticipants: (activeRosterSnapshot()||{}).rosterSnapshot||null,   // depr
       // release only delays collection rather than leaking the Agent.
       .finally(()=>{ if(s.forgetAgent) s.forgetAgent(info.id) })
   })
+  if (initialRoot) return Promise.resolve(modern).then(() => getSession(initialRoot).loadSnapshot())
   if (modern) return modern.then(() => undefined)
 }
 

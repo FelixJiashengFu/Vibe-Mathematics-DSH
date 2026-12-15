@@ -139,3 +139,53 @@ test('a fast vote cannot settle while the next reviewer is still being admitted'
   assert.deepEqual(early, [])
   await host.close()
 })
+
+test('the first status after reopening loads the saved project without dispatching or rewriting its records', async t => {
+  const { readFileSync, statSync } = await import('node:fs')
+  for (const preset of ['v3', 'v4', 'v5']) {
+    const workspace = scratch(t)
+    const options = { workspace, preset, session: 'resume' }
+    const initial = await createHost(options)
+    t.after(() => initial.close())
+    const project = 'cold-project'
+    const problem = 'Keep the proof across a restart'
+    const prefix = preset === 'v3' ? 'vibe_math' : 'vibe_' + preset
+    if (preset === 'v3') {
+      await initial.call('vibe_math_new_project', { name: project })
+      await initial.call('vibe_math_add_problem', { id: 'p1', description: problem })
+    } else {
+      const saved = await initial.call(prefix + '_configure', { project, problem, ...(preset === 'v5' && { institute: 'algebra' }) })
+      assert.equal(saved.ok, true)
+    }
+    await initial.close()
+    const snapshot = () => readdirSync(workspace, { recursive: true }).filter(name => {
+      const file = join(workspace, name)
+      return statSync(file).isFile() && !name.endsWith('.lock')
+    }).sort().map(name => [name, readFileSync(join(workspace, name), 'utf8')])
+    const files = snapshot()
+    const reopened = await createHost(options)
+    try {
+      const next = await reopened.call(prefix + '_status')
+      assert.equal(next.project, project)
+      if (preset === 'v3') assert.equal(next.problems.total, 1)
+      if (preset === 'v5') assert.equal(next.institute, 'algebra')
+      assert.equal(next.running, false)
+      assert.equal(reopened.events().workers.started, 0)
+    } finally { await reopened.close() }
+    assert.deepEqual(snapshot(), files)
+  }
+})
+
+test('V5 first configure reports the same verification and paper settings as the saved state', async t => {
+  const workspace = scratch(t)
+  const host = await createHost({ workspace, preset: 'v5' })
+  const params = { leanAsync: false, formalVerify: 'encourage', finalPaper: false }
+  try {
+    const cfg = await host.call('vibe_v5_configure', { project: 'fresh', institute: 'evaluation', problem: '1+1', params })
+    const status = await host.call('vibe_v5_status')
+    for (const [key, value] of Object.entries(params)) {
+      assert.equal(cfg.params[key], value, key)
+      assert.equal(status.params[key], value, key)
+    }
+  } finally { await host.close() }
+})
