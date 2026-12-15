@@ -78,7 +78,7 @@ export function createWorkspace(directory) {
     return () => {
       if (released) return
       released = true
-      if (fs.readFileSync(resolve(file), 'utf8') === stamp) fs.unlinkSync(file)
+      if (exists(resolve(file)) && fs.readFileSync(file, 'utf8') === stamp) fs.unlinkSync(file)
     }
   }
   const target = t => resolve(t.targetKey)
@@ -198,4 +198,48 @@ export function createSubprocess(workspace, mode = 'off') {
     return { done, collected, terminate, stdin: child.stdin }
   }
   return { resolveExecutable: executable, spawn: run, close() { closed = true; for (const stop of active) stop() } }
+}
+
+// V2–V4 issue mkdir/rm through the old shell service. Accept just the exact
+// quoted paths produced by their shQuote/psQuote helpers. Never evaluate text.
+export function hostProcesses(ws, sub, classic) {
+  const denied = () => { throw new Error('Process execution disabled by VIBE_MATH_EXEC') }
+  const fallback = sub || { resolveExecutable: () => undefined, spawn: denied }
+  if (!classic) return fallback
+  return {
+    resolveExecutable: fallback.resolveExecutable,
+    spawn(spec) {
+      const { argv } = spec
+      const posix = argv.length === 3 && argv[0] === '/bin/sh' && argv[1] === '-c'
+      const windows = argv.length === 5 && argv.slice(0, 4).join(' ') === 'powershell -NoProfile -NonInteractive -Command'
+      if (!posix && !windows) return fallback.spawn(spec)
+      const script = argv.at(-1)
+      const forms = posix ? [
+        ['mkdir -p ', '', true], ['rm -f ', '', false],
+      ] : [
+        ['New-Item -Force -ItemType Directory -Path ', ' | Out-Null', true],
+        ['Remove-Item -Force -LiteralPath ', ' -ErrorAction SilentlyContinue', false],
+        ['Remove-Item -LiteralPath ', ' -Force -ErrorAction SilentlyContinue', false],
+        ['Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath ', '', false],
+      ]
+      const form = forms.find(([prefix, suffix]) => script.startsWith(prefix) && script.endsWith(suffix))
+      if (!form) return fallback.spawn(spec)
+      const [prefix, suffix, mkdir] = form
+      const list = script.slice(prefix.length, script.length - suffix.length)
+      if (!list.startsWith("'") || !list.endsWith("'")) return denied()
+      const escape = posix ? "'\\''" : "''"
+      const paths = list.slice(1, -1).split(posix ? "' '" : "','").map(raw => {
+        const file = raw.replaceAll(escape, "'")
+        if (file.replaceAll("'", escape) !== raw || !path.isAbsolute(file)) return denied()
+        const p = ws.resolve(file)
+        if (!inside(ws.resolve('VibeMath'), p) || path.basename(p) === '.codex-host.lock') return denied()
+        return p
+      })
+      for (const p of paths) {
+        if (mkdir) fs.mkdirSync(p, { recursive: true })
+        else fs.rmSync(p, { force: true })
+      }
+      return { done: Promise.resolve({ exitCode: 0, signal: null }), terminate() {} }
+    },
+  }
 }

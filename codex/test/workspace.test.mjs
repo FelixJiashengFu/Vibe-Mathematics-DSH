@@ -66,3 +66,18 @@ test('external execution is opt-in, bounded, cancellable, and never borrows secr
   long.terminate()
   assert.ok((await long.done).signal)
 })
+
+test('classic directory setup handles quotes without evaluating shell text', async t => {
+  const { ws } = fixture(t)
+  const { hostProcesses } = await import('../workspace.mjs')
+  const api = hostProcesses(ws, null, true)
+  const p = ws.resolve("VibeMath/O'Connor 项目/证明")
+  const sh = script => api.spawn({ argv: ['/bin/sh', '-c', script] })
+  const command = "mkdir -p '" + p.replaceAll("'", "'\\''") + "'"
+  assert.equal((await sh(command).done).exitCode, 0)
+  assert.ok(fs.statSync(p).isDirectory())
+  assert.throws(() => sh(command + '; echo x'), /disabled/)
+  assert.throws(() => sh("rm -f '/etc/passwd'"), /outside/)
+  assert.throws(() => sh("rm -f '" + ws.resolve('VibeMath/.codex-host.lock') + "'"), /disabled/)
+  assert.throws(() => hostProcesses(ws, null, false).spawn({ argv: ['/bin/sh', '-c', command] }), /disabled/)
+})
