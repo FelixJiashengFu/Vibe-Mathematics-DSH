@@ -1,0 +1,45 @@
+name: Codex compatibility
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installed-plugin:
+    name: Codex ${{ matrix.codex }} · Node ${{ matrix.node }} · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: '24'
+            codex: '0.177.4'
+          - os: macos-15
+            node: '22'
+            codex: '0.176.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CLI outside the marketplace
+        run: |
+          npm install --prefix "$RUNNER_TEMP/client" --no-audit --no-fund --ignore-scripts "@openai/codex@${{ matrix.codex }}"
+          echo "$RUNNER_TEMP/client/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Install into disposable homes and run the real CLI with a loopback provider
+        run: |
+          codex --version
+          node --test codex/test/*.test.mjs
+      - name: Verify the independent DSH tarball
+        env:
+          RELEASE_CHECK_TMP: ${{ runner.temp }}/vibe-dsh-pack
+        run: node scripts/release-check.mjs

@@ -1,6 +1,29 @@
-# Vibe Mathematics for DSH
+# Vibe Mathematics · DeepSeek Harness + Codex
 
 English | [中文](README.md)
+
+The same V2–V5 schedulers and VMU kernel now run on **DeepSeek Harness** and **local Codex**. Choose the installation for your host. Each has its own plugin entry point.
+
+| Host | Installation | Research sessions |
+|---|---|---|
+| Codex desktop or CLI | [Codex setup and usage](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/blob/main/codex/README.en.md) | Use the Vibe Mathematics skill with a local Codex CLI |
+| DeepSeek Harness | [Install or upgrade](#install-or-upgrade) | Select a preset in a new DSH session |
+
+## Codex quick start
+
+With Node.js 22.19+ on the 22.x line or 24+, and a signed-in Codex CLI on PATH, run the following in a terminal.
+
+```sh
+codex plugin marketplace add https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH.git
+codex plugin add vibe-math@vibe-math
+codex mcp get vibe_math
+```
+
+Open a new local Codex thread and try “Use $vibe-math to check the plugin and list the presets. Do not start any workers.” For a first project, try “Use V3 to prove that the sum of the first n odd numbers is n². Allow up to 12 member turns, then report the proof and any unresolved objections.”
+
+The Codex plugin uses the installed CLI for member threads. It needs no DSH installation. External programs such as Python, Lean and TeX require [operator opt-in](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/blob/main/codex/README.en.md#external-programs). Desktop users need the CLI available to the local MCP server.
+
+## DeepSeek Harness
 
 [Download 2.9.0](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/download/v2.9.0/dsh-vibe-math-2.9.0.tgz) · [Install or upgrade](#install-or-upgrade) · [Release notes](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/tag/v2.9.0)
 

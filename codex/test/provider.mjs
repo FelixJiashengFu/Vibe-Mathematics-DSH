@@ -40,7 +40,8 @@ export async function withProvider(t, respond, { inherited = false } = {}) {
   t.after(() => {
     http.closeAllConnections()
     http.close()
-    rmSync(dir, { recursive: true, force: true })
+    // The CLI can finish a marketplace cache write just after stdio closes.
+    rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 })
   })
   return { dir, marker, env: { PATH: process.env.PATH, HOME: dir, CODEX_HOME: dir } }
 }

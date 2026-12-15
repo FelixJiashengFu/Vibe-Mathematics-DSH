@@ -1,35 +1,28 @@
 # Security Policy
 
-## Supported versions
+## Current integration points
 
-Security fixes are released for the latest published line. The previous line receives security fixes
-only for the DSH host versions it was built against.
-
-| Version | Supported | Notes |
-|---|---|---|
-| 2.4.x (latest) | ✅ | Current line — DSH 0.1.2-alpha.4 … 0.2.0-rc.2 |
-| 2.3.x | ⚠️ security fixes only | Superseded by 2.4.x, which also covers DSH ≤ 0.1.6; **cannot run on DSH 0.2.x** |
-| ≤ 2.2.x | ❌ | Please upgrade |
+| Distribution | Execution boundary |
+|---|---|
+| DSH 2.9.0 | The DSH profile loads the package and its preset declarations. |
+| Codex plugin 1.0.0 | The local Codex CLI launches a stdio MCP server. Each deployment runs in a separate Node process. |
 
 ## Reporting a vulnerability
 
 Please **do not** open a public issue for a security problem. Use GitHub's private vulnerability
 reporting on this repository (Security → Report a vulnerability), or contact the maintainer through
-the profile linked from <https://github.com/ChongCyrus/Vibe-Mathematics>.
+the profile linked from <https://github.com/FelixJiashengFu>.
 
-Please include: the affected version and DSH host version, a minimal reproduction, the impact you
+Please include the affected plugin and host versions, a minimal reproduction, the impact you
 believe it has, and whether you are willing to be credited.
 
 We aim to acknowledge a report within 7 days and to ship a fix or a documented mitigation within 30
 days for anything rated high or critical. If the report turns out to concern the DSH host itself
 rather than this package, we will say so and point you at the right project.
 
-## What this package does (and what it does not)
+## DeepSeek Harness
 
-Knowing the design makes reports much easier to triage:
-
-- **What it is.** `dsh-vibe-math` is a DeepSeek Harness plugin bundle. It ships four agent presets
-  (v2/v3/v4/v5) and an installer. It runs **inside** the DSH host process with whatever permissions
+- **What it is.** `dsh-vibe-math` is a DeepSeek Harness plugin bundle. It ships V2–V5, VMU, a member seat and an installer. It runs **inside** the DSH host process with whatever permissions
   the user granted that host — it does not add privileges of its own.
 - **No dynamic code execution.** The package contains no `eval` and no `new Function`. Its behaviour
   is fixed at install time; nothing in a session can inject code into it.
@@ -48,9 +41,14 @@ Knowing the design makes reports much easier to triage:
 - **Prompts are data.** The preset prompts, corpora and documentation are inert text shipped with
   the package; the repository's own suites verify that model-facing text matches the implementation.
 
+## Codex
+
+- The MCP server accepts a project directory from Codex. Use a dedicated trusted workspace, avoid symlinks and keep secrets outside it. It can initialize state and lock files even on first inspection.
+- A deployment uses Node file permissions for plugin and project reads and project writes. The parent process starts Codex App Server and routes member calls. The Node permission model is defense in depth. It cannot isolate hostile code or protect against a local process swapping paths.
+- Member turns send prompts, project context and tool results to the configured Codex provider. They consume that account's quota. Member threads have a restricted research tool list and no inherited plugin, shell or MCP tools. Debug output can contain project details.
+- External processes are disabled by default. Setting VIBE_MATH_EXEC to sandbox allows computation through the local Codex sandbox. Setting it to trusted allows code execution with your user's permissions. Never enable trusted mode on untrusted input. The plugin cannot change this setting through a tool call.
+- A deployment lock protects against another Codex deployment using that store. DSH has its own locking rules. Pause and close one client before opening the same research data in another.
+
 ## Verifying what you install
 
-- Published tarballs: `npm view dsh-vibe-math dist.shasum dist.integrity`
-- The release gate the maintainer runs before publishing lives outside this repository (it re-runs every
-  guard, the packaging checks, and the plugin-catalog compliance scan); the artifact hashes above are
-  the verifiable output of a release.
+For DSH compare the tarball against SHA256SUMS.txt in this repository's GitHub release. The npm registry name belongs to the upstream distribution. For Codex review the marketplace source, the checked-out commit and the MCP command. To pin a reviewed Git revision, pass the CLI marketplace add command its --ref option.
