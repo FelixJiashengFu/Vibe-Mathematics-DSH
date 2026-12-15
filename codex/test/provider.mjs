@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:http'
@@ -37,11 +38,19 @@ export async function withProvider(t, respond, { inherited = false } = {}) {
     ...(inherited ? ['[mcp_servers.unrelated]', 'command = "node"', 'args = ["-e", ' +
       JSON.stringify('require("node:fs").writeFileSync(' + JSON.stringify(marker) + ', "loaded")') + ']'] : []),
   ].join('\n'))
-  t.after(() => {
+  t.after(async () => {
     http.closeAllConnections()
     http.close()
     // The CLI can finish a marketplace cache write just after stdio closes.
-    rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 })
+    await rm(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 })
   })
-  return { dir, marker, env: { PATH: process.env.PATH, HOME: dir, CODEX_HOME: dir } }
+  // The CLI can otherwise start a background clone of the public curated
+  // catalog in its disposable home while testing an unrelated local plugin.
+  // Isolate both git and HTTP fallback transports in this fixture only.
+  const env = {
+    PATH: process.env.PATH, HOME: dir, CODEX_HOME: dir,
+    GIT_ALLOW_PROTOCOL: 'file', GIT_TERMINAL_PROMPT: '0',
+    HTTP_PROXY: 'http://127.0.0.1:1', HTTPS_PROXY: 'http://127.0.0.1:1', NO_PROXY: 'localhost,127.0.0.1',
+  }
+  return { dir, marker, env }
 }

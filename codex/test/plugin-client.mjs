@@ -9,7 +9,16 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 const id = 'vibe-math@vibe-math'
 
 export async function pluginClient(t, env, cwd) {
-  const cli = (...args) => JSON.parse(execFileSync('codex', [...args, '--json'], { cwd, env, encoding: 'utf8', timeout: 60000 }))
+  const cli = (...args) => {
+    const installEnv = { ...env }
+    if (process.env.VIBE_MATH_TEST_MARKET && args[1] === 'marketplace') {
+      // Optional verification of a published branch needs just the git fetch.
+      installEnv.GIT_ALLOW_PROTOCOL = 'https'
+      delete installEnv.HTTP_PROXY
+      delete installEnv.HTTPS_PROXY
+    }
+    return JSON.parse(execFileSync('codex', [...args, '--json'], { cwd, env: installEnv, encoding: 'utf8', timeout: 60000 }))
+  }
   cli('plugin', 'marketplace', 'add', process.env.VIBE_MATH_TEST_MARKET || root)
   assert.equal(cli('plugin', 'add', id).pluginId, id)
   const found = cli('mcp', 'get', 'vibe_math')

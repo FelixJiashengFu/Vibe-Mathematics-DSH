@@ -1,9 +1,10 @@
 // Usage: node scripts/ci/dsh-smoke.mjs <path to @deepseek-ai/dsh> <packed plugin.tgz>
 // Requires pnpm on PATH. Installs only inside a disposable profile. All model replies are local.
 import assert from 'node:assert/strict'
+import { createHost } from '../../codex/host.mjs'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -92,6 +93,29 @@ try {
             assert.ok(!names.includes(name), 'member should not inherit ' + name)
           }
         }
+        const inspect = agent.ctx.tools.get(prefix + '_status', agent)
+        assert.equal(typeof inspect?.execute, 'function', id + ' status is not callable')
+        const raw = await inspect.execute({}, { agent, signal: AbortSignal.timeout(15000) })
+        const status = typeof raw === 'string' ? JSON.parse(raw) : raw
+        assert.equal(status.ok, true, id + ' status failed: ' + JSON.stringify(status)?.slice(0, 200))
+        const math = names.filter(name => name.startsWith('vibe_') || name === 'math_computation').sort()
+        // Match this installed DSH build, without a second hard-coded inventory.
+        // VMU has only its status face in a bare DSH profile. Codex also opens
+        // the framework catalog and optionally adds a named pack.
+        const workspace = join(home, 'codex-surface', id)
+        mkdirSync(workspace, { recursive: true })
+        const codex = await createHost({ workspace, preset: id.slice('vibe-math-'.length) })
+        try {
+          const inventory = new Map(codex.catalog().map(spec => [spec.name, spec.parameters]))
+          if (!id.includes('vmu')) assert.deepEqual([...inventory.keys()].sort(), math)
+          for (const name of math) {
+            assert.ok(inventory.has(name), id + ' missing from Codex: ' + name)
+            assert.deepEqual(inventory.get(name), agent.ctx.tools.get(name, agent).parameters, id + ' schema differs: ' + name)
+          }
+          assert.equal((await codex.call(prefix + '_status')).ok, true)
+          assert.equal(codex.events().workers.started, 0)
+          console.log(id, 'DSH and Codex status + schema parity OK:', math.length)
+        } finally { await codex.close() }
         console.log(id, 'first turn OK, tools:', names.length)
       } finally { await handle.dispose() }
     }
