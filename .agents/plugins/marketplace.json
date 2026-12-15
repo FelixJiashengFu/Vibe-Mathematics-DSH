@@ -1,0 +1,22 @@
+{
+  "name": "vibe-math",
+  "interface": {
+    "displayName": "Vibe Mathematics"
+  },
+  "plugins": [
+    {
+      "name": "vibe-math",
+      "version": "1.0.0",
+      "description": "Run Vibe Mathematics research projects in Codex with V2–V5 and VMU, independent review, persistent records, computation and Lean.",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Research"
+    }
+  ]
+}

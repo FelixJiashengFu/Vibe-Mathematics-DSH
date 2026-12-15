@@ -1,0 +1,21 @@
+{
+  "name": "vibe-math",
+  "version": "1.0.0",
+  "description": "Run Vibe Mathematics research projects in Codex with V2–V5 and VMU, independent review, persistent records, computation and Lean.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Vibe Mathematics",
+    "shortDescription": "Multi-agent mathematical research with V2–V5 and VMU",
+    "developerName": "FelixJiashengFu",
+    "category": "Research",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "用 Vibe Mathematics 查看当前研究项目，不启动新求解。",
+      "Use Vibe Mathematics V3 to organize a proof and its lemmas."
+    ]
+  }
+}

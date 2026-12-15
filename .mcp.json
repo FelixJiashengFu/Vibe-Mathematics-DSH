@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "vibe_math": {
+      "command": "node",
+      "args": [
+        "./codex/server.mjs"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "CODEX_HOME",
+        "VIBE_MATH_CODEX",
+        "VIBE_MATH_EXEC",
+        "VIBE_MATH_DEBUG"
+      ],
+      "startup_timeout_sec": 30,
+      "tool_timeout_sec": 60
+    }
+  }
+}

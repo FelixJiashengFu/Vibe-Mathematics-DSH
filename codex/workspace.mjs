@@ -30,7 +30,7 @@ export function createWorkspace(directory) {
   if (!path.isAbsolute(directory)) throw new Error('workspace must be an absolute path')
   const root = fs.realpathSync(directory)
   if (!fs.statSync(root).isDirectory() || root === path.parse(root).root ||
-      root === fs.realpathSync(os.homedir()) || inside(plugin, root)) {
+      root === (process.permission ? path.resolve(os.homedir()) : fs.realpathSync(os.homedir())) || inside(plugin, root)) {
     throw new Error('Choose a dedicated research directory outside the plugin and home root')
   }
   checkParts(root)
