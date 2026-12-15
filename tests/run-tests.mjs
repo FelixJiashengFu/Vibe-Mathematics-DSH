@@ -719,14 +719,16 @@ const legacyFile = (name, rel) => join(REPO, LEGACY_BASE, name, rel)
  * makes its family UNCACHEABLE (it always runs).
  */
 function resolveTargetFile(rel) {
-  const atRoot = join(REPO, rel)
-  if (existsSync(atRoot)) return { rel, kind: 'root', abs: atRoot }
+  // Legacy mutant harnesses still exercise archive/legacy-presets even when
+  // a separately maintained compatibility preset has the same name at root.
   const slash = rel.indexOf('/')
   if (slash > 0 && LEGACY_PRESET_NAMES.includes(rel.slice(0, slash))) {
     const abs = legacyFile(rel.slice(0, slash), rel.slice(slash + 1))
     if (existsSync(abs)) return { rel, kind: 'legacy', abs }
+    return null
   }
-  return null
+  const atRoot = join(REPO, rel)
+  return existsSync(atRoot) ? { rel, kind: 'root', abs: atRoot } : null
 }
 /** Content + mtime of one RESOLVED file. Only called on a resolution that already proved the file exists. */
 function fingerprintOf(file) {

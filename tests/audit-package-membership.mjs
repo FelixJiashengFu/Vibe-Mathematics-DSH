@@ -129,7 +129,7 @@ const docRefs = new Set()
 for (const c of citers) {
   const cp = join(REPO, c)
   if (!existsSync(cp)) continue
-  for (const m of readFileSync(cp, 'utf8').matchAll(/docs\/[A-Za-z0-9._-]+\.md/g)) docRefs.add(m[0])
+  for (const m of readFileSync(cp, 'utf8').matchAll(/(?:vibe-math-vmu\/)?docs\/[A-Za-z0-9._-]+\.md/g)) docRefs.add(m[0])
 }
 ok(docRefs.size > 0, 'shipped files cite at least one docs/*.md')
 const unlistedDocs = [...docRefs].filter((f) => !listed.has(f))
@@ -391,7 +391,7 @@ ok(duplicateListed.length === 0, 'no path is listed twice in package.json#files 
   }
   const real = closureOf({ diskFiles: diskUnderRoots, listedSet: listed, exemptions: PACKAGE_EXEMPTIONS })
   ok(PRESETS.length >= 1 && srcRoots.length >= 1,
-    'the presets and their source roots were read FROM installer.js (not restated here; G4: only the shipped vmu preset remains)', PRESETS.length + '/' + srcRoots.length)
+    'the presets and their source roots were read FROM installer.js', PRESETS.length + '/' + srcRoots.length)
   ok(diskUnderRoots.length > 0 && PACKAGE_EXEMPTIONS.length > 0,
     'non-vacuous: the disk walk saw files and the exemption table is not empty',
     diskUnderRoots.length + ' files / ' + PACKAGE_EXEMPTIONS.length + ' exemptions')

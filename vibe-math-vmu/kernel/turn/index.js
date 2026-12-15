@@ -848,7 +848,8 @@ export function deliverViaSubagents(subagents, extract = null, { provider = null
     // `spec` is a DIFFERENT contract and is only used on the fallback path.
     // ★★★★★★★ PHASE 6: ONE `start` NAME, ISSUED TWICE. The retry below calls it a second time; naming it keeps the
     // ACTIVATION spec - whose shape differs from BOTH older verbs - in one place instead of duplicated at two sites.
-    //   activation: { provider, label, request:{prompt,parent,signal,...}, signal, delivery:'caller' }
+    //   activation (0.2.1): { provider, label, request:{prompt,parent,signal,...}, signal, delivery:'caller' }
+    //   activation (0.3):   { provider, label, prompt, parent, ..., signal, delivery:'caller' }
     //   one-shot  : start(provider, { label, prompt, parent, signal, options, ... })
     // `delivery:'caller'` is deliberate: the result comes back to THIS caller instead of also notifying the parent
     // model, which is exactly what a member turn is - one delivery with a reply (docs/26 stage 3).
@@ -862,14 +863,19 @@ export function deliverViaSubagents(subagents, extract = null, { provider = null
         return subagents.start(provider, Object.assign({ label: spec.label, prompt: spec.request.prompt, parent, signal, options: options || {} }, seat, spec.oneShotRequest || {}))
       }
       if (canActivate) {
-        return subagents.startActivation(Object.assign({
+        // 0.3 removed list() and introduced waitForTreeWork alongside the
+        // flat activation contract. Detect it before starting any work.
+        const flat = typeof subagents.waitForTreeWork === 'function' ||
+          (typeof subagents.getProvider === 'function' && typeof subagents.list !== 'function')
+        const request = Object.assign({ prompt: spec.request.prompt, parent, signal }, seat, spec.oneShotRequest || {})
+        return subagents.startActivation({
           provider: String(provider),
           label: spec.label,
-          request: Object.assign({ prompt: spec.request.prompt, parent, signal }, seat, spec.oneShotRequest || {}),
+          ...(flat ? request : { request }),
           signal,
           // 'caller' = keep the result with this caller; 'parent' would also notify the parent model.
           delivery: 'caller',
-        }))
+        })
       }
       return subagents.startContinuable(spec)
     }

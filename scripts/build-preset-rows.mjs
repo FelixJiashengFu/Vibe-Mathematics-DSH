@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CHECK = process.argv.includes('--check')
-const VERSIONS = ['vmu']
+const VERSIONS = ['v2', 'v3', 'v4', 'v5', 'vmu']
 const OUT = join(REPO, 'cordis.patch.yml')
 
 /**
@@ -151,7 +151,22 @@ function buildComposition(v, drops = null) {
     if (hits !== 1) throw new Error(`transform matched ${hits} times (expected 1) in ${v}: ${t.why}`)
     body = typeof find === 'string' ? body.split(find).join(replace) : body.replace(find, replace)
   }
-  if (drops !== null) body = dropRows(body.split('\r\n').join('\n'), drops)
+  // DSH 0.3 supplies cwd as runtime context, not a persona template variable.
+  // An unknown interpolation fails the first model turn even after registration succeeds.
+  if (v !== 'vmu') {
+    body = body.replace('suffix: Your working directory is {{cwd}}.', 'suffix: Resolve relative paths from the session working directory.')
+      .replaceAll('{{cwd}}/VibeMath/', './VibeMath/')
+  }
+  if (body.includes('{{cwd}}')) throw new Error('unsupported cwd template in ' + v)
+  if (drops !== null) {
+    body = dropRows(body.split('\r\n').join('\n'), drops)
+    // Only config.plugins is forwarded to the registry. Scope the allow-list
+    // to the framework plugin itself, where host.js actually reads it.
+    const plugin = "  name: 'dsh-vibe-math/vibe-math-vmu/vibe-math-vmu.js'"
+    if (body.split(plugin).length !== 2) throw new Error('missing or duplicate VMU member plugin')
+    const config = ['  config:', '    packToolAllow:', ...MEMBER_SAFE_TOOLS.map(n => '      - ' + n)]
+    body = body.replace(plugin, [plugin, ...config].join('\n'))
+  }
   return body.replace(/\s*$/, '\n').split('\n').map((l) => (l === '' ? '' : '          ' + l)).join('\n')
 }
 
@@ -168,7 +183,7 @@ export function buildPatch() {
 #     own preset-declaration.js, which performs that registration. The installer row then reports the
 #     mechanism and skips the legacy directory.
 #   · DSH <= 0.1.6 — nothing reads preset declarations; presets are directories under
-#     <DSH_HOME>/.agent-presets, which the installer row writes (its directory branch). The four
+#     <DSH_HOME>/.agent-presets, which the installer row writes (its directory branch). The six
 #     declaration rows still load (they name our own module, which exists on both lines) but find no
 #     \`agentPresets\` service and register nothing, so the older line boots without warnings.
 #
@@ -238,8 +253,6 @@ ${buildComposition(v)}`
         name: ${JSON.stringify(memberMeta.name + ' · 成员席')}
         description: ${JSON.stringify(memberDescription)}
         order: 26
-        packToolAllow:
-${MEMBER_SAFE_TOOLS.map((n) => '          - ' + n).join('\n')}
         plugins:
 ${buildComposition('vmu', MEMBER_DROP)}`
   return head + sections + memberSection

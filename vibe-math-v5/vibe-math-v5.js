@@ -376,6 +376,11 @@ function hostChildLimitHint(limit) {
 
 export function apply(ctx) {
   const subagents = ctx.subagents
+  // Directory installs on 0.1.x have no package-level modules.
+  const modern = typeof subagents.startActivation === 'function'
+    ? import('../classic-activation.js').then(({ bindClassicHost }) => bindClassicHost(ctx, 'vibe-math-v5'))
+    : undefined
+  const startChild = spec => modern ? modern.then(activate => activate(spec)) : subagents.startContinuable(spec)
   const agents = ctx.agents
   const fs = ctx.fs
   const tools = ctx.tools
@@ -2142,7 +2147,7 @@ export function apply(ctx) {
         direction: String((opts && opts.direction) || ''),
         hiredBy: (opts && opts.hiredBy) || '',
         term: (opts && opts.term) || '',
-        provider: String((opts && opts.provider) || 'spawn'),
+        provider: String((opts && opts.provider) || pickProvider()),
         // The charter is FROZEN at hire time — it says "你入职时的在册编制（这是一份**快照**）".
         // It therefore has to be CAPTURED inside the fold, right after the id is known: a member
         // the host's live-child cap refused is recorded `failed` and only spawned later by
@@ -2186,7 +2191,8 @@ export function apply(ctx) {
     }
     function pickProvider() {
       try {
-        const n = (typeof subagents.list === 'function') ? subagents.list() : []
+        const n = typeof subagents.list === 'function' ? subagents.list()
+          : ['spawn', 'fork'].filter(name => subagents.getProvider?.(name))
         if (n && n.indexOf('spawn') !== -1) return 'spawn'
         if (n && n.indexOf('fork') !== -1) return 'fork'
       } catch (e) { /* ignore */ }
@@ -6548,7 +6554,8 @@ export function apply(ctx) {
       if (target.childId) {
         try { if (typeof subagents.interrupt === 'function') subagents.interrupt(target.childId, { kind: 'ancestor', agent: rootAgent }) } catch (e) { /* fire-and-return */ }
         try {
-          if (typeof subagents.drainContinuableChildren === 'function') await subagents.drainContinuableChildren(rootAgent, [target.childId])
+          if (typeof subagents.drainChildren === 'function') await subagents.drainChildren(rootAgent, [target.childId])
+          else if (typeof subagents.drainContinuableChildren === 'function') await subagents.drainContinuableChildren(rootAgent, [target.childId])
         } catch (e) { console.error('vibe-math-v5: drain ' + id + ': ' + String((e && e.message) || e)) }
         childOwner.delete(target.childId)
         inflight.delete(target.childId)
@@ -7186,7 +7193,7 @@ export function apply(ctx) {
     // make every member spawn fail silently. The host names the registered tools in its rejection.
     async function startWithToolFilter(toolFilter, makeSpec){
       try {
-        return await subagents.startContinuable(makeSpec(toolFilter))
+        return await startChild(makeSpec(toolFilter))
       } catch(e){
         const message = String((e && e.message) || e)
         const retry = sanitizeToolFilter(toolFilter, registeredToolsFromError(message))
@@ -7197,7 +7204,7 @@ export function apply(ctx) {
         if(JSON.stringify(retry) === JSON.stringify(toolFilter)) throw e
         console.error('vibe-math-v5: 工具过滤里有本宿主未注册的名字，已只保留已注册的名字重试。dropped=' + JSON.stringify(toolFilter) + ' kept=' + JSON.stringify(retry))
         // a FRESH spec (and a fresh timeout signal) for the retry
-        return await subagents.startContinuable(makeSpec(retry))
+        return await startChild(makeSpec(retry))
       }
     }
 
@@ -8543,7 +8550,8 @@ export function apply(ctx) {
   // delays collection rather than pinning the Agent.
   ctx.on('subagent/start', function (info) {
     if (!info || !info.id) return
-    const sid = childOwner.get(info.id)
+    // On 0.3 the first start event can precede the activation receipt.
+    const sid = childOwner.get(info.id) ?? info.parentSessionId
     const s = sid !== undefined ? sessions.get(sid) : undefined
     if (!s) return
     let agent
@@ -8564,6 +8572,7 @@ export function apply(ctx) {
       })
       .finally(() => s.forgetAgent(info.id))
   })
+  if (modern) return modern.then(() => undefined)
 }
 
 const now = () => Date.now()

@@ -1,5 +1,5 @@
 // ============================================================================================
-// PRESET DECLARATIONS — the bundle patch that delivers the four presets on the CURRENT DSH line.
+// PRESET DECLARATIONS — the bundle patch that delivers all six presets on the CURRENT DSH line.
 //
 // The defect class this guards (2.4.0 adaptation to DSH 0.2.0): a preset that is present in the
 // package but invisible to the host. Three concrete ways that happened while adapting:
@@ -30,7 +30,7 @@ const HERE = fileURLToPath(new URL('./', import.meta.url))
 const REPO = resolve(HERE, '..')
 const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'))
 const patch = readFileSync(join(REPO, 'cordis.patch.yml'), 'utf8')
-const VERSIONS = ['vmu']
+const VERSIONS = ['v2', 'v3', 'v4', 'v5', 'vmu']
 
 let passed = 0, failed = 0
 const failures = []
@@ -106,6 +106,7 @@ for (const v of VERSIONS) {
   ]
   const missing = need.filter(([, re]) => !re.test(body)).map(([label]) => label)
   ok(missing.length === 0, v + ': the composition carries every required row', 'missing: ' + missing.join(', '))
+  ok(!body.includes('{{cwd}}'), v + ': prompt uses the session workspace without an unregistered cwd variable')
   ok(!body.includes('workflow-worker-thread'), v + ': the removed worker-thread engine is not referenced')
 }
 

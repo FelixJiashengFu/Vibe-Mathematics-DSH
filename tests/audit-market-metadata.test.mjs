@@ -80,6 +80,7 @@ ok(existsSync(join(HERE, String((pkg.dsh.bundle || {}).patch || 'cordis.patch.ym
   // nothing noticed. The lockfile is not shipped, but the repo must stay self-consistent.
   try {
     const lock = JSON.parse(readFileSync(join(HERE, 'package-lock.json'), 'utf8'))
+    ok(lock.packages[''].engines.dsh === pkg.engines.dsh && lock.packages[''].peerDependencies['@deepseek-ai/dsh-base'] === pkg.engines.dsh, 'lockfile host and peer ranges match the bundle')
     ok(String(lock.version || '') === ver, 'package-lock.json top-level version matches package.json (' + ver + ')', 'lockfile: ' + lock.version)
   } catch (e) {
     ok(false, 'package-lock.json is readable JSON', String((e && e.message) || '').slice(0, 80))
@@ -90,8 +91,8 @@ ok(existsSync(join(HERE, String((pkg.dsh.bundle || {}).patch || 'cordis.patch.ym
 // 1. the DSH requirement declaration
 // ---------------------------------------------------------------------------------------------
 // The exact chain in package.json, verified against semver BOTH with and without `includePrerelease`
-// — it admits every release in `dsh.compatibility.dshReleases` (0.1.2-alpha.4 … 0.2.0-rc.2) and
-// rejects 0.1.1-*, 0.3.0-rc.1, 0.3.0 and 1.0.0. Re-verify with:
+// — it admits every release in `dsh.compatibility.dshReleases` (0.1.2-alpha.4 … 0.3.0-rc.2) and
+// rejects 0.1.1-*, 0.3.0-alpha.1, 0.4.0 and 1.0.0. Re-verify with:
 //   node -e "const s=require('C:/…/npm/node_modules/semver');console.log(s.satisfies('0.2.0-rc.2', RANGE, {includePrerelease:true}))"
 // An exact-match assertion is deliberate: any edit to the range must be re-verified by hand, because
 // a plausible-looking range is precisely how hosts get a wrong verdict on the card.
@@ -105,7 +106,7 @@ ok(existsSync(join(HERE, String((pkg.dsh.bundle || {}).patch || 'cordis.patch.ym
 // prerelease, so ">=0.2.0-alpha.1 <0.3.0-0" does not admit 0.2.1-rc.2 on its own - the gate said so in as many words
 // ("uncovered: 0.2.1-rc.2") and it was right. The three declarations (top-level engines.dsh, dsh.engines.dsh and this
 // constant) must stay byte-identical, which is the whole point of the assertion below.
-const EXPECTED = '>=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0'
+const EXPECTED = '>=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0'
 const engineDsh = pkg.engines && pkg.engines.dsh
 const dshEnginesDsh = pkg.dsh && pkg.dsh.engines && pkg.dsh.engines.dsh
 ok(typeof engineDsh === 'string', 'engines.dsh is declared (the position dsh-market reads)', JSON.stringify(engineDsh))

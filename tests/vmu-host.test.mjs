@@ -532,7 +532,10 @@ if (SELF_PROBE) {
   // ★ FINAL38 P2 re-pin (measured + cause): 11160 -> 11231 = +71 bytes, and it is the BOUNDED-COMBO PROSE, not a field leak:
   // F-87-04 added two closureVote readings to the bounded section (derivedBeforeFoldMeans / rowsByWindowMeans), so the
   // summary's `proseOmitted` list names two more keys (the elision itself is unchanged). Same runaway guard.
-  ok(text.length <= 11231, '★ 真装配（v5r pack）下 status 默认 summary ≤ 11231 字节（旧→新→为什么：11160→11231 = +71，F-87-04 在已限定的 closureVote 段多了两个被隐去的读数，summary 的 proseOmitted 名单因此多两个键名；settings conflict provenance 仍在；C#15 不在 summary）', 'bytes=' + text.length)
+  // The same absolute temp root is repeated in audit.dir, audit.file and
+  // store.file. Count the payload with a portable root on Windows and CI.
+  const portableSummary = text.replaceAll(JSON.stringify(root).slice(1, -1), '/tmp/vmu-host-v5r-XXXXXX')
+  ok(portableSummary.length <= 11231, 'v5r status summary stays within 11231 characters with a normalized temp root', 'length=' + portableSummary.length)
   ok(parsed.faces && typeof parsed.faces.count === 'number' && Array.isArray(parsed.faces.published),
     '★ summary 的 faces 是计数＋名字，不是每个工具的详情（契约字段仍在）', parsed.faces)
   ok(parsed.prompt && (parsed.prompt.sections !== undefined || parsed.prompt.chars !== undefined),
@@ -1812,6 +1815,35 @@ if (SELF_PROBE) {
   }
 }
 
+// DSH 0.3 freezes declarations before the prompt waterfall. The live registry
+// can change afterwards and must not replace a deliberately empty step.
+{
+  let hook
+  const trace = {}
+  const agent = { id: 'child-03', ctx: { tools: {
+    getAll: scope => scope === agent ? [{ name: 'later' }] : [],
+    restrict: () => () => {},
+  } } }
+  const ctx = {
+    get root() { throw new Error('cannot get property "root" without inject') },
+    get: key => key === 'agents' ? { get: id => id === agent.id ? agent : null } : undefined,
+    on(event, fn) { if (event === 'system-prompt/assemble') hook = fn; return () => {} },
+  }
+  const kernel = {
+    currentTurnMember: () => 'member', memberSession: () => agent.id,
+    resolveMemberToolDeny: () => ({ deny: [], slot: 'member' }),
+    noteToolFacePull: update => Object.assign(trace, update), toolFacePull: () => trace,
+  }
+  const adapter = hm.createHostAdapter({ ctx, kernel, settings: {} })
+  ok(adapter.visibleToolsOf('member').tools.join() === 'later', '0.3 live visibility uses tools.getAll(agent)')
+  for (const declarations of [[], [{ name: 'at-capture' }]]) {
+    const presentation = { sections: [], contexts: [] }
+    await hook(presentation, { agent, scope: agent, toolStep: { agent, declarations } }, async () => presentation)
+    ok(trace.effectiveWireSource === 'context.toolStep.declarations' && trace.effectiveCount === declarations.length,
+      '0.3 prompt reports the captured step, including a step with no tools', trace.effectiveWireSource)
+  }
+}
+
 // ── P0-c (ROUND-1 audit C#14): MODEL USAGE → BUDGET, AND AN UNWIRED METER IS NAMED ─────────────────────────────
 {
   const usageCtx = ({ rows = null, sessionId = "s1", withSessions = true } = {}) => {
@@ -1822,6 +1854,20 @@ if (SELF_PROBE) {
     return { st, ctx }
   }
   const statusOf = async (st) => { const spec = st.specs.find((x) => x.name === "vibe_vmu_status"); return spec ? JSON.parse(await spec.execute({ detail: "full" }, {})) : null }
+  {
+    const rows = [{ id: 's1', header: {} }, { id: 's2', header: { parentSession: 's1', origin: 'subagent' } },
+      { id: 'side', header: { parentSession: 's1', origin: 'side' } }]
+    const { st, ctx } = usageCtx({ rows })
+    const get = ctx.get
+    ctx.get = name => name === 'sessionProjections' ? {
+      getProjections: (row, keys) => keys.join() === 'tokenUsage' && { values: { tokenUsage: { outputTokens: row.id === 's1' ? 1 : 2 } } },
+    } : get(name)
+    const adapter = hm.createHostAdapter({ ctx, kernel: km.createKernel({ clock }), settings: {} })
+    await adapter.install()
+    const { usage } = await statusOf(st)
+    ok(usage.totalTokens === 3 && usage.coverage.unattributedTokens === 2,
+      '0.3 live token projections follow subagent parents and exclude side conversations')
+  }
   // wired: the meter reports 23 tokens over the root + one child; the budget total is 10 ⇒ the named budget refusal is carried
   {
     const rows = [

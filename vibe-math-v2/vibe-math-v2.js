@@ -255,6 +255,11 @@ import {
 // Session instance below via makeSession(rootAgent, sessionId).
 export function apply(ctx) {
   const subagents = ctx.subagents
+  // Directory installs on 0.1.x have no package-level modules.
+  const modern = typeof subagents.startActivation === 'function'
+    ? import('../classic-activation.js').then(({ bindClassicHost }) => bindClassicHost(ctx, 'vibe-math-v2'))
+    : undefined
+  const startChild = spec => modern ? modern.then(activate => activate(spec)) : subagents.startContinuable(spec)
   const agents = ctx.agents
   const fs = ctx.fs
   const tools = ctx.tools
@@ -947,8 +952,9 @@ try { const t = await fs.resolve('current.' + safeId(sessionId) + '.json', { cwd
       return 'refused'
     }
     const text = JSON.stringify(obj, null, 2)
-    // 没有 shell 就没法清理暂存文件（宿主 fs 无 delete/rename）⇒ 直接写，避免留下 .tmp 垃圾与告警
-    if (!subprocessOf()) {
+    // Modern DSH publishes fs.writeText atomically. A second, shared .tmp
+    // file races other checkpoints and starts a shell per file on Windows.
+    if ((modern && typeof fs.deleteFile === 'function') || !subprocessOf()) {
       try { await writeText(rel, text) } catch (e) { noteStateWriteFailure(rel, (e && e.message) || e) }
       if (!(await relNonEmpty(rel))) noteStateWriteFailure(rel, 'written but empty/missing')
       return 'direct'
@@ -2408,8 +2414,17 @@ try { const t = await fs.resolve('current.' + safeId(sessionId) + '.json', { cwd
     providerFallbackWarned = true
     console.error('vibe-math-v2: pickProvider() falling back to \'spawn\': ' + why)
   }
-  function pickProvider() { let names = []; let listed = false; try { names = subagents.list ? subagents.list() : []; listed = true } catch (e) { warnProviderFallback('subagents.list() failed: ' + ((e && e.message) || e)) } if (names.indexOf('spawn') !== -1) return 'spawn'; if (names.indexOf('fork') !== -1) return 'fork'; if (listed) warnProviderFallback('host exposes neither spawn nor fork (list=' + JSON.stringify(names) + ')'); return 'spawn' }
-  function childAgentOptions() { const o = {}; try { if (rootAgent && rootAgent.options) { if (rootAgent.options.provider) o.provider = rootAgent.options.provider; if (rootAgent.options.model) o.model = rootAgent.options.model } } catch (e) {} if (params.provider) o.provider = params.provider; if (params.model) o.model = params.model; return o }
+  function pickProvider() {
+    try {
+      const names = typeof subagents.list === 'function' ? subagents.list()
+        : ['spawn', 'fork'].filter(name => subagents.getProvider?.(name))
+      if (names.includes('spawn')) return 'spawn'
+      if (names.includes('fork')) return 'fork'
+      warnProviderFallback('host exposes neither spawn nor fork (list=' + JSON.stringify(names) + ')')
+    } catch (e) { warnProviderFallback('provider lookup failed: ' + ((e && e.message) || e)) }
+    return 'spawn'
+  }
+  function childAgentOptions() { const o = {}; try { if (!modern && rootAgent && rootAgent.options) { if (rootAgent.options.provider) o.provider = rootAgent.options.provider; if (rootAgent.options.model) o.model = rootAgent.options.model } } catch (e) {} if (params.provider) o.provider = params.provider; if (params.model) o.model = params.model; return o }
   /**
    * Drop filter names this host does not register. `known` comes from the host's
    * own rejection message, which lists every registered global tool, so this
@@ -2421,7 +2436,7 @@ try { const t = await fs.resolve('current.' + safeId(sessionId) + '.json', { cwd
     const request = { prompt: [textBlock(promptText)], parent: rootAgent, agentOptions: childAgentOptions() }
     const tf = buildToolFilter(meta && meta.role); if (tf) request.toolFilter = tf
     let started
-    try { started = await subagents.startContinuable({ provider: pickProvider(), label: label, request: request, signal: makeSignal(30000) }) }
+    try { started = await startChild({ provider: pickProvider(), label: label, request: request, signal: makeSignal(30000) }) }
     catch (e) {
       const message = String((e && e.message) || e)
       // The host rejected the filter because it names tools this deployment does
@@ -2443,15 +2458,15 @@ try { const t = await fs.resolve('current.' + safeId(sessionId) + '.json', { cwd
         throw e
       }
       if (!changed) {
-        if (request.toolFilter) console.error('vibe-math-v2: startContinuable with toolFilter failed (NOT retrying without the permission filter, to avoid silently granting unrestricted tools): ' + message)
+        if (request.toolFilter) console.error('vibe-math-v2: child startup with toolFilter failed (NOT retrying without the permission filter, to avoid silently granting unrestricted tools): ' + message)
         throw e
       }
       console.error('vibe-math-v2: tool permission filter named tools this host does not register; retrying with only registered names (denied-tool intent preserved). dropped=' + JSON.stringify(request.toolFilter) + ' kept=' + JSON.stringify(retryFilter))
       const retryRequest = Object.assign({}, request)
       retryRequest.toolFilter = retryFilter
-      try { started = await subagents.startContinuable({ provider: pickProvider(), label: label, request: retryRequest, signal: makeSignal(30000) }) }
+      try { started = await startChild({ provider: pickProvider(), label: label, request: retryRequest, signal: makeSignal(30000) }) }
       catch (e2) {
-        console.error('vibe-math-v2: startContinuable retry with sanitized toolFilter also failed: ' + String((e2 && e2.message) || e2))
+        console.error('vibe-math-v2: child startup retry with sanitized toolFilter also failed: ' + String((e2 && e2.message) || e2))
         throw e2
       }
     }
@@ -4678,6 +4693,7 @@ function verifyTasksView(tasks) {
       }
     }
   })
+  if (modern) return modern.then(() => undefined)
 }
 
 // ---- test seam: pure, stateless helpers --------------------------------

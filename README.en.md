@@ -1,32 +1,68 @@
-# Vibe Mathematics — Multi-Agent Mathematical Problem Solving and Verification Framework (the `vibe-math-vmu` institute system)
+# Vibe Mathematics for DSH
 
 English | [中文](README.md)
 
-[![npm](https://img.shields.io/npm/v/dsh-vibe-math)](https://www.npmjs.com/package/dsh-vibe-math)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![GitHub stars](https://img.shields.io/github/stars/ChongCyrus/Vibe-Mathematics)](https://github.com/ChongCyrus/Vibe-Mathematics)
+[Download 2.9.0](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/download/v2.9.0/dsh-vibe-math-2.9.0.tgz) · [Install or upgrade](#install-or-upgrade) · [Release notes](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/tag/v2.9.0)
 
-> The **vmu institute system** inside **DeepSeek Harness**: **one installed directory `vibe-math-vmu` + two preset ids** (framework seat `vibe-math-vmu`; member seat `vibe-math-vmu-member`, registered as a composition row with no directory of its own) —
-> multi-agent collaboration that automatically solves mathematical problems and cross-verifies the conclusions; academicians + resident researchers + temp workers, a public charter, group chat and meetings, a compare-and-set task board and a `Verified/` threshold; state lives in hardened JSON under the institute directory and is **never written into the host session log** (zero token storage cost).
-> **Checkpoint resume / mid-run manual intervention / progress reporting / natural-language driving** are this preset's foundations; institutional differences are expressed by `vibe-math-vmu/packs/<id>` (swap the pack), not by copying a whole preset.
->
-> **The shipped surface (three lists, one bundle)**: the installer's `installer.js` `PRESETS` installs **exactly one directory, `vibe-math-vmu`**; the generated `cordis.patch.yml` declares **two preset ids** on DSH ≥ 0.1.7 — `vibe-math-vmu` (framework seat) and `vibe-math-vmu-member` (**member seat**: the same bundle with the six families of host escape hatches removed by `scripts/build-preset-rows.mjs`'s `MEMBER_DROP` — shell, background jobs, self-delegation, network, direct user questions, /goal — plus a `packToolAllow` pack-tool allow-list). The member seat is **not installed by the installer** (no directory/files of its own; it exists only as a composition row), and the DSH ≤ 0.1.6 directory form carries the framework seat only.
-> The old `v2`/`v3`/`v4`/`v5` presets are **deprecated and no longer shipped** (`package.json#files` has no old preset directory).
-> They remain as historical reference only — see [`docs/DEPRECATED-LEGACY-PRESETS.md`](docs/DEPRECATED-LEGACY-PRESETS.md); the later sections of this README keep their (retired) architecture descriptions, while the current capability set is `vibe-math-vmu` plus `vibe-math-vmu/docs/`.
->
-> **To add more presets**: copy/create a bundle under your own id and add a `preset-declaration` row to `cordis.patch.yml` (DSH ≥ 0.1.7), or place the directory in `~/.dsh/.agent-presets/<id>/` (DSH ≤ 0.1.6). See "Shipped surface: two preset ids, one installed directory" below.
+**2.9.0 supports DeepSeek Harness 0.3.0-rc.1 and 0.3.0-rc.2.** One plugin includes all four classic presets and the VMU research institute framework. Existing projects can keep their preset and workspace.
 
-After installing this plugin package, the framework preset `vibe-math-vmu` (display name **Vibe Math VMU**) is available in DSH's preset selector; on DSH ≥ 0.1.7 the **Vibe Math Unify · Member Seat** (`vibe-math-vmu-member`) also appears (see "Shipped surface").
+| How you want to work | Choose this preset for a new session |
+|---|---|
+| Schedule solving and review by probability and keep a JSON problem library | `vibe-math-v2` |
+| Have a planner schedule research and record propositions and methods in Markdown | `vibe-math-v3` |
+| Let resident agents organise their work, debate and verify by unanimous consent | `vibe-math-v4` |
+| Have a chair assign tasks and members vote under a quorum rule | `vibe-math-v5` |
+| Configure institute rules, verification workflows and tools with packs | `vibe-math-vmu` |
+
+VMU also registers the `vibe-math-vmu-member` seat for child sessions. To start with VMU, choose the framework seat `vibe-math-vmu` and ask the agent to inspect the current settings with `vibe_vmu_status`.
+
+FelixJiashengFu maintains this independent distribution. The original [ChongCyrus/Vibe-Mathematics](https://github.com/ChongCyrus/Vibe-Mathematics) is licensed under MIT, © 2026 ChongCyrus. The classic presets come from [v2.8.5](https://github.com/ChongCyrus/Vibe-Mathematics/tree/v2.8.5) and VMU comes from upstream main at [e4afda59](https://github.com/ChongCyrus/Vibe-Mathematics/commit/e4afda59f865f16c180052f74870304b646dfefc).
+
+## Install or upgrade
+
+### Desktop
+
+Open the Desktop app’s built-in plugin manager. Install from the [release URL](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/download/v2.9.0/dsh-vibe-math-2.9.0.tgz) or select the downloaded `dsh-vibe-math-2.9.0.tgz` by its absolute path. Confirm that the plugin is enabled, restart the app and open a new session. The app reserves the `desktop` profile. The standalone CLI refuses that profile.
+
+### Command line
+
+> **Prerequisite** — The command below needs `dsh` and `pnpm`. The plugin supports Node.js `^22.19.0 || >=24.0.0`. Replace `web` with your own CLI profile if it differs.
+
+```sh
+dsh --version
+pnpm --version
+dsh plugin --profile web add https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/download/v2.9.0/dsh-vibe-math-2.9.0.tgz
+```
+
+If you already downloaded the file, replace the URL with the **absolute path** in quotes. DSH runs pnpm in the profile directory, so a relative path may resolve to a different location.
+
+### Upgrading and first run
+
+1. When upgrading from upstream, save active work and back up any preset customisations. Both distributions share the `dsh-vibe-math` package name. Use the installation method for your app or profile above. Keep your existing profile, sessions and research data.
+2. Restart DSH and open a new session in that profile. Choose one preset from the table. For a first check, ask “List the current problems and report progress without starting a new solve.”
+3. Resume existing work with its original preset ID and workspace. Switching to VMU does not convert classic project data.
+
+### Install/upgrade troubleshooting (pnpm and versions)
+
+- **Still seeing 2.8.5 or a disabled plugin?** The older `add dsh-vibe-math@<version>` instructions resolve the upstream package on npm. Use the GitHub release URL above for this distribution. In the target profile directory, run `pnpm list dsh-vibe-math --depth 0` to check the installed version.
+- **Installation failed?** Check `pnpm --version`, confirm access to GitHub Releases and read the installation error in `~/.dsh/profiles/<profile>/hub.log`.
+- **Missing presets?** Confirm DSH is running with the same profile and check for custom declarations. The plugin preserves previously registered presets with matching IDs.
+
+### DSH versions and preset registration
+
+- This build retains upstream support for the declared `0.1.x` and `0.2.x` ranges, including `0.2.1-rc.2`. It adds `0.3.0-rc.1` and `0.3.0-rc.2`. See `engines.dsh`, `dsh.engines.dsh` and the optional `@deepseek-ai/dsh-base` peer in `package.json` for exact prerelease bounds.
+- DSH versions with composition rows (≥ 0.1.7) register **six preset IDs** from `cordis.patch.yml`. The member seat reuses VMU files with a narrower set of host tools. The directory installer on older hosts (≤ 0.1.6) manages **five directories** for v2 through v5 and the VMU framework.
+- For VMU customisation, start in `vibe-math-vmu/packs/`. For a new preset, use a unique ID, edit `scripts/build-preset-rows.mjs` and regenerate `cordis.patch.yml`.
 
 ---
 
 ## 🧭 Navigation: I want to … → start here
 
 - **Get started (first run)** → [Start in five minutes](#-start-in-five-minutes)
-- **Shipped surface (the only preset / where the old ones went / how to add more)** → [`docs/DEPRECATED-LEGACY-PRESETS.md`](docs/DEPRECATED-LEGACY-PRESETS.md)
-- **Historical architectures (v2–v5, retired)** → [Architecture Diagrams](#-architecture-diagrams-v2--v3--v4--v5) · [Historical architectures and division of labour](#-historical-architectures-and-division-of-labour-v2v5-retired)
+- [Classic presets and their VMU counterparts](docs/DEPRECATED-LEGACY-PRESETS.md) · See `18-command-and-protocol-reference.md` in the [VMU documentation](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/tree/v2.9.0/vibe-math-vmu/docs) for the tool index. Upstream installation examples cover earlier distributions. Follow [Install or upgrade](#install-or-upgrade) for this build.
+- **Choosing between v2–v5** → [Architecture diagrams](#-architecture-diagrams-v2--v3--v4--v5) · [Classic architectures and roles](#-classic-architectures-and-roles-v2v5)
 - **New: the final paper (produced at closure)** → [Features](#-features) · [full contract](docs/final-paper.md)
-- **Lean formal verification** → [Lean formal verification](#-lean-formal-verification-shared-by-the-historical-architectures-adjustable-switch) · [full contract](docs/formal-verification.md)
+- **Lean formal verification** → [Lean formal verification](#-lean-formal-verification-shared-by-the-classic-architectures-adjustable-switch) · [full contract](docs/formal-verification.md)
 - **Observability (`status()` / `report()` fields and their scopes)** → [complete field table](docs/status-report-fields.md)
 - **What is in the directories** → [Directory structure](#-directory-structure)
 - **Tuning parameters** → [Parameter quick reference](#-parameter-quick-reference)
@@ -37,10 +73,10 @@ After installing this plugin package, the framework preset `vibe-math-vmu` (disp
 
 ## 🧩 Architecture Diagrams (v2 + v3 + v4 + v5)
 
-> ⚠️ **Historical architecture diagrams (v2–v5, retired)**: the shipped `vibe-math-vmu` architecture is in that preset's `02-architecture.md`.
+> The diagrams below cover the four classic presets. For VMU, see `02-architecture.md` in its documentation.
 
 > Static architecture diagrams; for the complete process description see [the v1-era architecture notes](docs/架构图.md) (historical: the layout changed from v2 on) and
-> [the v5 detail diagrams](docs/DEPRECATED-LEGACY-PRESETS.md) (the full set of v5 detail diagrams);
+> [the v5 detail diagrams](vibe-math-v5/架构图.md) (the full set of v5 detail diagrams);
 > editable generation scripts: the Chinese v2/v3 posters come from the matplotlib scripts
 > [v2](docs/generate_framework_diagram_v2.py) / [v3](docs/generate_framework_diagram_v3.py) (matplotlib → PNG); the English v2/v3 diagrams come from the
 > zero-dependency Node scripts [v2-en](docs/generate_framework_diagram_v2_en.mjs) / [v3-en](docs/generate_framework_diagram_v3_en.mjs) (→ **SVG**);
@@ -74,7 +110,7 @@ After installing this plugin package, the framework preset `vibe-math-vmu` (disp
 
 ---
 
-### Vibe Math V5 (institute system) 🧪 Experimental · Latest
+### Vibe Math V5 (institute system) 🧪 Experimental
 
 **One-sentence positioning**: upgrade v4's "a group of residents messaging each other" into an **institute** — with three classes of staff: **academician** (leader), **resident researcher**, and **temp worker**; with the institute's **public charter**; with **group chat and meetings**; with **autonomous hiring/firing**; and where
 **any conclusion must be given a Boolean probability of 1 or 0 unanimously by at least m voting members before it can be written to `Verified/`**.
@@ -82,7 +118,7 @@ After installing this plugin package, the framework preset `vibe-math-vmu` (disp
 ![Vibe Math V5 architecture diagram](示例图/框架图-v5-en.svg)
 
 > Image sources and all detail diagrams (member lifecycle, one-round sequence, consensus state machine, meeting flow, scheduling priority, state folding,
-> prompt composition, task board, authority matrix): [the v5 detail diagrams](docs/DEPRECATED-LEGACY-PRESETS.md).
+> prompt composition, task board, authority matrix): [the v5 detail diagrams](vibe-math-v5/架构图.md).
 > The SVG above is generated by a zero-dependency script: `node docs/generate_framework_diagram_v5.mjs --lang=en`.
 
 ```mermaid
@@ -112,15 +148,15 @@ flowchart TB
 
 **One-sentence pipeline**: the institute office (session root / human) `configure → start`s the institute → the **academician** (center of organization and coordination) decomposes the original problem, **assigns** tasks, sets priorities, chairs meetings and supervises progress; **resident researchers** research on their own and hold the vote, and **temp workers** can be hired as needed (no vote, genuinely dismissible). **The framework is only a medium and never assigns tasks**; every conclusion needs **≥ m = min(`quorumCap`, number of registered voting members) Boolean votes, all on the same side**, before it is written to `Verified/` (an opposing vote blocks; abstentions do not count as votes but count toward the average; below the threshold the object stays in its library with its average probability); meetings and verification are **mutually exclusive in both directions**; state lives in the hardened JSON `State/<institute>.v5state.json` under the institute directory (zero token cost, serial writes, a mandatory load before read); the problem is concluded **only when all voting members consider it solved**.
 
-> Positions and authority, the detailed truth rules, operating mechanisms, state and persistence, prompt composition, the institute directory, the tool surface, and the differences from v4: see [the v5 detail diagrams](docs/DEPRECATED-LEGACY-PRESETS.md) §13 "v5 notes moved from the README" (text preserved); parameters are in the [parameter quick reference](#-parameter-quick-reference), and the final paper in [`docs/final-paper.md`](docs/final-paper.md).
+> Positions and authority, the detailed truth rules, operating mechanisms, state and persistence, prompt composition, the institute directory, the tool surface, and the differences from v4: see [the v5 detail diagrams](vibe-math-v5/架构图.md) §13 "v5 notes moved from the README" (text preserved); parameters are in the [parameter quick reference](#-parameter-quick-reference), and the final paper in [`docs/final-paper.md`](docs/final-paper.md).
 
 ---
 
 ## ✨ Features
 
-> ⚠️ The original text of this section describes the **historical presets (v2–v5, no longer shipped)**; for the shipped `vibe-math-vmu` see `vibe-math-vmu/docs/`.
+> This section covers the four classic presets. For VMU, see `vibe-math-vmu/docs/`.
 
-- **Final paper (on by default in the historical v2–v5 presets; the vmu paper chain is documented in `vibe-math-vmu/docs/`)**
+- **Final paper (on by default in the classic v2–v5 presets; the vmu paper chain is documented in `vibe-math-vmu/docs/`)**
 - **Multi-agent automatic solving**: the main agent hands the problem to the scheduler, which dispatches explorer / solver / verifier (v2/v3) plus subagents such as **planner (planning agent, v3)** and **method-keeper (method organizing agent, v3)** to solve collaboratively; **you do not need to operate node by node by hand**.
 - **Multi-agent cross-validation**: every conclusion goes to ≥3 "strict reviewers" for **independent review → debate (exchange group) → adjudication** (v3 defaults to **near-consensus adjudication**: if on the same side and the mean is ≥0.85/≤0.15, take the mean, so that "0.9 vs 1" is not misjudged as 0.5).
 - **Paper-style Markdown knowledge base (v3)**: the problem list (including dependencies between problems, and the causes and plans of descendant problems), research log, propositions, and method library are all written and continued in md paper/research-report style (when a direction is re-derived, the logs of the old direction are automatically archived and kept); **only `Verified/` and the objects that a verifier judged true/false are absolutely trustworthy**, and all other md (including unverified assertions in the method library) serve only as empirical reference.
@@ -138,7 +174,7 @@ flowchart TB
 **Specific to v4 / v5**:
 
 - **Persistent self-organization (v4)**: at the start, N **persistent resident subagents** are created, after which **all task arrangements are decided by those subagents themselves through leaving messages for each other + holding meetings** (the framework only provides the message bus/meetings/task board, and never assigns tasks).
-- **Institute system (v5)**: on top of v4's self-organization, it introduces the **organizational form of a real research institute** — the **academician** (leader) is responsible for decomposition, **assignment**, prioritization, chairing meetings, and supervising progress; **resident researchers** have voting rights and can **autonomously hire/fire their own temp workers**; **temp workers** have no voting rights; all organizational actions are performed by **members of the institute**, and the framework still only acts as the medium. See the [Vibe Math V5](#vibe-math-v5-institute-system--experimental--latest) section above for details.
+- **Institute system (v5)**: on top of v4's self-organization, it introduces the **organizational form of a real research institute** — the **academician** (leader) is responsible for decomposition, **assignment**, prioritization, chairing meetings, and supervising progress; **resident researchers** have voting rights and can **autonomously hire/fire their own temp workers**; **temp workers** have no voting rights; all organizational actions are performed by **members of the institute**, and the framework still only acts as the medium. See the [Vibe Math V5](#vibe-math-v5-institute-system--experimental) section above for details.
 - **Adjustable quorum (v5)**: for an object to enter `Verified/`, **≥ m = min(`quorumCap`, number of enrolled voters)** voters must cast a **consistent boolean vote** (all `1` or all `0`); **an opposing vote blocks**, and **abstentions do not count as votes but do count toward the average probability**; if the threshold is not reached, the object is **kept in the library with the average probability and the complete debate record**, without forcing an adjudication.
 - **Zero-token-cost state persistence (v5)**: the institute state is written to the **hardened JSON file under the institute directory** (`State/<institute>.v5state.json`) and does not enter the model context; cross-process and same-process recovery go through the same code path (a mandatory load before read).
 - **Genuinely reversible roster (v5)**: hiring creates a resident child session; firing cancels in-flight turns, releases the child session, reclaims its tasks, and discards undelivered mail; a codename is never reused.
@@ -146,15 +182,15 @@ flowchart TB
 
 ---
 
-## 🧮 Lean formal verification (shared by the historical architectures, adjustable switch)
+## 🧮 Lean formal verification (shared by the classic architectures, adjustable switch)
 
-> This section describes the historical architectures (v2–v5); for the shipped `vibe-math-vmu` formalization surface see [`docs/formal-verification.md`](docs/formal-verification.md).
+> The [formal verification contract](docs/formal-verification.md) covers the four classic presets. For VMU, see its `09-math-formalization.md` volume.
 
 **What it changes is not "being a bit stricter" but the object of review itself.** m agents agreeing that "this is right" is still **consensus** —
 it cannot rule out shared misunderstanding; passing Lean is **machine checking**. The only remaining uncertainty is thus reduced to a question a single person can review effectively:
 **are the definitions / objects / conditions / assumptions / conclusions in the Lean code fully consistent with the original text of the proposition (fidelity)?**
 
-- **Switch `formalVerify` (same name in the historical architectures, default `'off'`)**
+- **Switch `formalVerify` (same name in the classic architectures, default `'off'`)**
 
 - **⚠️ A fidelity defect ≠ the proposition is false (important)**: passing Lean only guarantees that "this piece of code passed the kernel"; it **does not guarantee that it says what the proposition means to say**. When a voter finds the Lean code and the original proposition inconsistent (too narrow / too broad / a different object / a missing condition): **do not vote 0** (0 means "the proposition is false" — that would record "the formalization does not qualify" as "the proposition was disproved", and under v5's all-0 consistency rule it would even write the proposition into `Verified/` marked **false**, so a mechanism meant for truth-seeking would fabricate a wrong negative conclusion); instead vote a value strictly between 0 and 1 (an abstention) and record the deviation with the receipt `formal:{decision:'defect', note:'<specific deviation>'}`. The framework then **revokes the "passed" state of this proof** (downgraded to `attempted`, `Verified/Lean/<id>.lean` deleted or rewritten as a "withdrawn" note if the host cannot delete it, and written into the "formalization TODO"), and under `require` this adjudication is not concluded (the `encourage` setting has no gate, so you must not claim the framework will force a shelving). Vote 0 only when the voter, **independently of this Lean code**, can also determine that the proposition is false (and can give independent reasons).
 - **The receipt channel and three further hard requirements** (members who do not call the Lean tools can also leave a judgment; mandatory under `require`): the receipt field is `"formal": {"target":"<object id>", "decision":"used|blocked|defect", "file":"Formal/<object id>.lean", "note":"difficulty judgment/blocking reason/specific deviation"}`; when `decision='blocked'`/`'defect'`, **`note` is required** (if missing the whole entry is rejected), `used` only records the object as `attempted`, and under `off` this channel **is disabled** (otherwise `off` would not be a true no-op). Three more: tool names in the injected text are always given in **full** (`<prefix>_lean_archive`, not `lean_archive` — an abbreviation is not a registered name); before archiving a reusable definition/lemma **run it through first**, and if it does not run through it must not enter the library; when the **toolchain is missing** (`LEAN_NOT_FOUND` cannot resolve the executable / the host has no `subprocess` service), write the code down, archive it, and state "the host has no Lean toolchain" in `note` — this counts as an explicit blocking reason and the gate lets it through.
@@ -164,84 +200,11 @@ it cannot rule out shared misunderstanding; passing Lean is **machine checking**
 - **The five tools (one set per architecture, prefix following each one's naming)**: `<prefix>_lean_run` executes Lean on the host `subprocess` service (with `leanAsync=true` it enqueues and returns `{async:{jobId,state}}`; otherwise it returns `{ok, exitCode, ms, stdout, stderr}` synchronously) and **never throws** (missing toolchain → `LEAN_NOT_FOUND`, timeout → `LEAN_TIMEOUT`, path escape → rejected); `<prefix>_lean_archive`: `kind='def'/'lemma'` archives into the **cross-project** `Formal/Lib|Proved` (identical content is deduplicated), `kind='proof'` writes `Formal/<target>.lean` and **only a `settled(ok)` job** writes `Verified/Lean/<target>.lean` and marks the object Lean-passed, `kind='blocked'` records an explicit difficulty judgment/blocking reason (**reason required**); `<prefix>_lean_lib` rebuilds and returns the three indexes, the per-object status and the background jobs — **check for duplicates and reuse before writing a new definition**; `<prefix>_lean_read` reads one archived file back verbatim (only `Formal/Lib|Proved`, 64KB cap); `<prefix>_lean_job` inspects or waits for a background compile (read-only). For example, v5 is `vibe_v5_lean_*`, v2/v3 are `vibe_math_lean_*`, and v4 is `vibe_v4_lean_*` (each with run / archive / lib / read / job).
 - **Boundaries (intentional)**: the framework **does not bundle Lean** (no toolchain installation, no dependency downloads; when the toolchain is missing it degrades gracefully and records this faithfully); it **does not judge fidelity** (that is what agents/humans review and vote on; the framework is only responsible for **switching** the focus of review to fidelity); **Lean passing ≠ the proposition is true** — it only means "this piece of formalized code passed the kernel check".
 
-The personas (the prompt the main agent receives) of the historical presets
+See the [persona corpus](prompt-corpus-persona/persona-corpus.md) for the prompts sent to the main agent.
 
 ---
 
-## 🚀 Installation
-
-Two installation methods, choose either one (they can also coexist):
-
-### Method A: one-click install as a plugin package (recommended; installs the framework preset `vibe-math-vmu`; the member seat comes from the composition row)
-
-On the desktop app, install `dsh-vibe-math` from **Settings → Plugins**; on the command line, use a profile (**always pin a version**):
-
-```sh
-# Prerequisite: DSH forwards plugin installs to pnpm (it does not bundle pnpm) - check it first:
-pnpm --version
-
-# Install this package (with an explicit version; without one you may stay on an OLD version, see below):
-dsh plugin --profile <your profile> add dsh-vibe-math@<version>
-# Or install directly from GitHub:
-dsh plugin --profile <your profile> add github:ChongCyrus/Vibe-Mathematics
-```
-
-> **Prerequisite**: `dsh plugin …` needs a working **`pnpm`** (DSH **forwards** installs to pnpm and does **not** bundle it). When it is missing the command ends with **`exit 1`**, while the **plugin market may show no reason** ⇒ attach `~/.dsh/profiles/<profile>/hub.log` (DSH's install log) so the failure can be located.
->
-> **Why every example pins `@<version>`**: pnpm resolves a bare package name through the profile's `package.json` and `pnpm-lock.yaml` first, so **without a version you may stay on an OLD version**. Measured locally: `@latest`, `@^2`, `pnpm update --latest` and `pnpm add …@latest` **all four failed to move the install**; **only an explicit version** (e.g. `@2.8.5`) actually upgrades. Install and upgrade both use `add dsh-vibe-math@<version>` (use `add`, not `update`).
-
-Then start a new session and pick **Vibe Math VMU** (the framework seat) in the preset picker; the tools are prefixed `vibe_vmu_*` and typing `/vmu` in the input box autocompletes. On DSH ≥ 0.1.7 you will also see **Vibe Math Unify · Member Seat** (`vibe-math-vmu-member`, see the "Shipped surface" section).
-**The two DSH generations land in different places, and this package adapts to both**:
-
-- **DSH ≥ 0.1.7 (current)**: agent presets are declared as composition rows. This package declares **two preset ids** in `cordis.patch.yml` (generated by `scripts/build-preset-rows.mjs`): `vibe-math-vmu` (framework seat) and `vibe-math-vmu-member` (member seat)
-- **DSH ≤ 0.1.6**: presets are still directories, and the installer writes the **framework preset** into
-
-**After upgrading the package version, restart DSH: the managed content is replaced wholesale with the new version's bytes — including files you edited by hand.** This is intentional: a preset that is "half old version, half new version" will fail to mount or behave strangely, and you cannot tell from the outside. **The hand edits that get replaced are not lost**: in the directory form the original text is first backed up to `~/.dsh/.agent-presets/.vibe-math-backup/<old version>/<preset>/`, and the file names are listed in the log.
-**If you want to customize a preset, do not edit managed content** — make a copy (the copy action in the preset picker, or declare it under a new id in your own bundle). Note: on current DSH, if you save your own declaration for the **same id**, this package skips registration and logs one line saying so — your declaration wins.
-
-### Method B: manual declaration (customization / secondary development)
-
-- **DSH ≥ 0.1.7**: put the whole of your bundle's `agent.cordis.yml` (e.g. `vibe-math-vmu/agent.cordis.yml`)
-- **DSH ≤ 0.1.6**: copy `agent.cordis.yml` / `preset.yml` / `<id>.js` from that bundle
-
-Then start a new session and select **"Vibe Math VMU"** (the framework seat) in the preset picker; on DSH ≥ 0.1.7 the **Vibe Math Unify · Member Seat** (`vibe-math-vmu-member`, declared as a composition row, not installed by the installer) also appears — see "Shipped surface". Once the session starts its tools are `vibe_vmu_*`, and typing `/vmu` in the input box gives autocompletion.
-
-> After changing a preset definition you must **restart the DSH process** before starting a new session (a preset's standing mount is cached until the process exits).
-
-### DSH version adaptation and dependencies
-
-- **Supported range**: `0.1.2-alpha.4` … `0.2.0-rc.2` (11 versions declared `compatible`, tested target `0.2.0-rc.2`; `engines.node` is `^22.19.0 || >=24.0.0`) — per-version declarations, the `engines.dsh` range and `peerDependencies` live in `package.json` (`dsh.compatibility.dshReleases`).
-- **Delivery form**: DSH ≥ 0.1.7 uses **composition-row declarations** (the `agentPresets` service); DSH ≤ 0.1.6 uses the `~/.dsh/.agent-presets/<id>/` directory + preset picker — one bundle covers both lines.
-- **Hard constraint**: v5 keeps its institute state **only** in `State/<institute>.v5state.json` and **never** in the host session log — on an unknown event type DSH **refuses to load the whole session**, so it will not open on the next resume.
-- **Everything else** (host rows and required services, the startup self-check and capability gate, the live-resident cap, the three 2026 fixes, the `dsh.bundle.patch` constraint, the upgrade path and `peerDependencies`): see `docs/COMPAT-AUDIT-ROUND2.md` (install/upgrade: its §9); to upgrade this package use `dsh plugin --profile <your profile> add dsh-vibe-math@<new version>` (**pin the version**; use `add`, not `update` — measured locally: `@latest` does not upgrade).
-
-### Install/upgrade troubleshooting (pnpm and versions)
-
-- **Cannot install (`exit 1`)**: first check that `pnpm --version` runs — DSH's installer **forwards** installs to pnpm and does **not** bundle it; when it is missing the plugin market often shows only `exit 1` and no reason. Install pnpm, retry `add`, and attach `~/.dsh/profiles/<profile>/hub.log`.
-- **Installed, but an OLD version**: measured locally, **`@latest` does not upgrade either** (all four spellings failed), because the profile's `package.json` / `pnpm-lock.yaml` win over the `latest` tag. Use an **explicit version**: `dsh plugin --profile <your profile> add dsh-vibe-math@<new version>`; or set the profile dependency to `latest` and `install`.
-- **Check which version you actually have**: look at the profile's `package.json` (or run `pnpm list --depth 0` in that profile) instead of only checking that a preset appeared.
-- **After upgrading**: **restart DSH** (see above for when the managed content is replaced).
-
----
-
-## 🧭 Shipped surface: two preset ids, one installed directory (and how to add more)
-
-> **The three lists describe the same thing at different granularities — stated once here (2026-11-17 round-3 audit)**:
-
-| List (source of truth) | Fact |
-|---|---|
-| `installer.js` `PRESETS` | **one entry**: `{ src: 'vibe-math-vmu', dst: 'vibe-math-vmu' }` — the installer installs **one directory** (that is also the DSH ≤ 0.1.6 directory form) |
-| `cordis.patch.yml` (generated by `scripts/build-preset-rows.mjs`; never hand-edit) | **two** preset rows: `preset-vibe-math-vmu` (framework seat `vibe-math-vmu`) + `preset-vibe-math-vmu-member` (**member seat** `vibe-math-vmu-member`); on DSH ≥ 0.1.7 they register through `agentPresets` ⇒ the picker shows **two** |
-| `package.json#files` | ships `cordis.patch.yml` and `vibe-math-vmu/**`; there is **no** separate member-seat directory/file — the member seat reuses the same bundle (the same composition minus `MEMBER_DROP`'s host-escape rows, with a `packToolAllow` pack-tool allow-list) |
-
-- **Why the lists differ (by design)**: the member seat is a **per-child-session preset** (`vmu.turn.childPreset` decides which preset a member child agent gets — see the setting in `vibe-math-vmu/docs/`), not an installable directory; copying it into the installer would create a second copy that drifts. **The installer installs the framework seat only; the member seat exists only as a composition row, so it is available only on DSH ≥ 0.1.7** — DSH ≤ 0.1.6 has no composition-row mechanism and therefore no member seat. That is a known boundary, not a defect.
-- **Institutional differences are expressed by a pack**: `vibe-math-vmu` is the capability surface; institutions/policies live in `vibe-math-vmu/packs/<id>`. Swap the pack instead of copying the whole preset.
-- **To add more presets (customization / secondary development)**: (1) copy `vibe-math-vmu/` into a bundle under a new id (`agent.cordis.yml` / `preset.yml` / `<id>.js` / `host-*.js` / `kernel/**` / `settings/**`); (2) DSH ≥ 0.1.7: add a `preset-declaration` row to `cordis.patch.yml` (copy the `preset-vibe-math-vmu` row and change the `id` and plugin list); (3) DSH ≤ 0.1.6: place the directory in `~/.dsh/.agent-presets/<id>/`; (4) restart DSH and the new preset appears in the picker. When the same id is already declared by this package, the package skips registration and logs one line — your declaration wins.
-- **The old presets (v2–v5 / v5r) are retired and no longer shipped**: historical reference only — see [`docs/DEPRECATED-LEGACY-PRESETS.md`](docs/DEPRECATED-LEGACY-PRESETS.md); the "Historical architectures and division of labour" section below keeps their architecture description.
-
-## 🧠 Historical architectures and division of labour (v2–v5, retired)
-
-> ⚠️ **This section describes historical architectures (v2–v5, no longer shipped)**; the shipped preset's architecture is in `vibe-math-vmu/docs/`.
+## 🧠 Classic architectures and roles (v2–v5)
 
 ### V2 (probability-driven · classic)
 
@@ -259,18 +222,18 @@ The framework = **main agent + code scheduler + planner agent + explorer / solve
 
 The principal is **N persistent resident subagents** (continuable): **there is no central scheduling and no leader** — task arrangements emerge from residents **messaging each other + holding meetings** (the framework only provides the message bus/meetings/task board and never assigns); each accumulates its own `Progress/Propos/Methods/Subproblems` library **owned by resident id** and may read the others'; verification is written to `Verified/` **only when all residents agree (true or false)**, otherwise it stays in the library with a probability; when the context reaches a threshold it automatically `/compact`s; it stops **only when all agree that the original problem is solved** (`vibe_v4_resume` resumes from a checkpoint). **Pick it** if you want fully self-organizing research and can accept the strict "unanimity before a conclusion" threshold.
 
-### V5 (institute system · experimental · latest)
+### V5 (institute system · experimental)
 
 It upgrades v4's residents into an **institute**: **academician** (leader / organizing and coordinating centre: decomposition, **assignment**, prioritization, chairing meetings, supervising progress) + **resident researchers** (voting rights, may autonomously hire/fire their own temp workers) + **temp workers** (no voting rights); **the framework still only relays, keeps the task board, holds meetings and counts — it never assigns tasks**. The conclusion threshold is **≥ m = min(`quorumCap`, number of enrolled voting members) boolean-consistent votes** (opposing votes block; abstentions do not count as votes but count toward the average; below the threshold the object stays in the library with its average probability); state lives in `State/<institute>.v5state.json` (zero token cost); meetings and verification are strictly mutually exclusive. **Pick it** if you want "organized self-organization", a roster that can grow or shrink, and an adjustable threshold.
 
-For the complete v5 architecture (member lifecycle, one-round timeline, consensus state machine, meeting flow, scheduling priority, state folding, prompt composition, task board, authority matrix), see [the v5 detail diagrams](docs/DEPRECATED-LEGACY-PRESETS.md); for the textual specification see [the v5 specification](docs/DEPRECATED-LEGACY-PRESETS.md).
+For the complete v5 architecture (member lifecycle, one-round timeline, consensus state machine, meeting flow, scheduling priority, state folding, prompt composition, task board, authority matrix), see [the v5 detail diagrams](vibe-math-v5/架构图.md); for the textual specification see [the v5 specification](vibe-math-v5/实现方案.md).
 
 ---
 
 
 ## 📁 Directory Structure
 
-> Only the **top-level and high-value paths** are listed; for the full meaning of every file see each preset's `实现方案.md` ([v2](docs/DEPRECATED-LEGACY-PRESETS.md) · [v3](docs/DEPRECATED-LEGACY-PRESETS.md) · [v4](docs/DEPRECATED-LEGACY-PRESETS.md) · [v5](docs/DEPRECATED-LEGACY-PRESETS.md)) and [the v5 detail diagrams](docs/DEPRECATED-LEGACY-PRESETS.md).
+> Only the **top-level and high-value paths** are listed; for the full meaning of every file see each preset's `实现方案.md` ([v2](vibe-math-v2/实现方案.md) · [v3](vibe-math-v3/实现方案.md) · [v4](vibe-math-v4/实现方案.md) · [v5](vibe-math-v5/实现方案.md)) and [the v5 detail diagrams](vibe-math-v5/架构图.md).
 
 ### v2 (probability-driven · classic)
 
@@ -308,15 +271,15 @@ For the complete v5 architecture (member lifecycle, one-round timeline, consensu
    └─ State/<institute>.v5state.json               # ★ authoritative state (hardened JSON, serial writes, mandatory load before read)
 ```
 
-**Iron rules (the historical four; the shipped preset is documented in `vibe-math-vmu/docs/`)**: the v2/v3 scheduler is the **sole file writer** (v3 also lets agents write md directly, with `vibe_math_claim_write`/`vibe_math_release_write` guaranteeing that only one writer touches a file at a time); only `Verified/` and cards marked "verified·true/false" are **absolutely trusted**, and all other md (including unverified assertions in `Methods/`) is merely experiential reference; in v5 the authoritative state is written only to `State/<institute>.v5state.json`, every other file above is only a **mirror/workspace** (hand-editing it will not break the institute), members **write only their own library**, and an entry must state **degree of value / motivation-purpose plan / own probability estimate**. With Lean enabled there are additionally the institute's `Formal/` (working files + index + formalization TODO) and `Verified/Lean/` (archived proofs), plus the **cross-project** `<VibeMath root>/Formal/{Lib,Proved}/` — see the "Lean formal verification" section above.
+**Iron rules (the classic four; VMU is documented in `vibe-math-vmu/docs/`)**: the v2/v3 scheduler is the **sole file writer** (v3 also lets agents write md directly, with `vibe_math_claim_write`/`vibe_math_release_write` guaranteeing that only one writer touches a file at a time); only `Verified/` and cards marked "verified·true/false" are **absolutely trusted**, and all other md (including unverified assertions in `Methods/`) is merely experiential reference; in v5 the authoritative state is written only to `State/<institute>.v5state.json`, every other file above is only a **mirror/workspace** (hand-editing it will not break the institute), members **write only their own library**, and an entry must state **degree of value / motivation-purpose plan / own probability estimate**. With Lean enabled there are additionally the institute's `Formal/` (working files + index + formalization TODO) and `Verified/Lean/` (archived proofs), plus the **cross-project** `<VibeMath root>/Formal/{Lib,Proved}/` — see the "Lean formal verification" section above.
 
 ---
 
 ## ⚡ Start in five minutes
 
-> ⚠️ The original text of this section describes the **historical presets (v2–v5, no longer shipped)**; for the shipped `vibe-math-vmu` see `vibe-math-vmu/docs/`.
+> This section covers the four classic presets. For VMU, see `vibe-math-vmu/docs/`.
 
-> One main line: **start in plain language → ask about progress at any time → (optionally) tune parameters / intervene → wrap up**. At closure the historical presets **produce a final paper by default** (`Paper/<id>/`, see "Features" above and [`docs/final-paper.md`](docs/final-paper.md)). Pick whichever of the three usages below you like; you do not need to read them all.
+Choose v2 for the first example. Start in plain language, ask for progress at any time and optionally change the settings. The [final paper](docs/final-paper.md) is enabled by default.
 
 ### Method A: Direct conversation (recommended, the least effort)
 
@@ -449,7 +412,7 @@ The main agent `vibe_math_status`: in `qs/qs.json`, `q1` has been written back w
 
 **Step 6 — the final paper is produced automatically at closure (on by default)**
 
-The historical presets (v2–v5) default to `finalPaper=true`: once the respective closure signal fires, the paper phase starts **before the run is marked complete** (in v2/v3 a dedicated "paper writer" subagent organises the existing evidence; in v4/v5 the team co-authors, cross-reviews, and the editor finalises on unanimous agreement). The artifacts are `Paper/<id>/{paper.md,paper.tex,paper.pdf,paper.meta.json,paper.log.md}` (v2/v3 additionally write `paper.lock.json`): `paper.tex` / `paper.pdf` are produced only when `paperFormat` includes tex and the host detects a LaTeX engine (`xelatex` preferred for Chinese; with no engine only md/tex are delivered, and the wrap-up is never blocked). Trigger it manually with `/vibe paper` (v2/v3), `/v4 paper` or `/v5 paper`, optionally with `lang=` / `format=` / `editor=` / `force`; the full contract is in [`docs/final-paper.md`](docs/final-paper.md).
+With `finalPaper=true`, v2 and v3 delegate writing to a dedicated agent. The teams in v4 and v5 draft and review their papers together. The output under `Paper/<id>/` depends on `paperFormat`. PDF generation requires a working LaTeX engine. See [final paper settings](docs/final-paper.md).
 
 ### 🖼️ Real usage example (long screenshot)
 
@@ -466,7 +429,7 @@ The historical presets (v2–v5) default to `finalPaper=true`: once the respecti
 
 ## ⚙️ Parameter quick reference
 
-> ⚠️ The original text of this section describes the **historical presets (v2–v5, no longer shipped)**; for the shipped `vibe-math-vmu` see `vibe-math-vmu/docs/`.
+> This section covers the four classic presets. For VMU, see `vibe-math-vmu/docs/`.
 
 ### Shared parameters (accepted by ≥2 presets)
 
@@ -486,7 +449,7 @@ The historical presets (v2–v5) default to `finalPaper=true`: once the respecti
 | `promoteValueThreshold` | 0.7 | v2·v3 | A proposition in Propos with "value/criticality" ≥ this value and undecided (0,1) is automatically added to qs.json |
 | `priorityAdjust` | `none` | v2·v3 | `none` / `deadend-deprioritize` (deprioritize all dead ends) / `survival-map` (recompute by survival rate) |
 | `proposPriorityAdjust` | `none` | v2·v3 | Dynamic adjustment of proposition priority: `none` / `progress-graded` (recompute by proximity to a conclusion + amount of proof/disproof material; the closer to a conclusion, the higher the priority for verification) |
-| `provider` / `model` | empty | historical | Model route (empty = inherit the root agent). **Per preset**: v2/v3 = subagent model (v3's planner agent has its own `plannerProvider`/`plannerModel` in the preset-specific table); v4 = **resident LLM route** (previously declared but unused, actually wired up in v1.4.1); v5 = member LLM route (empty = inherit the institute office/main agent route) |
+| `provider` / `model` | empty | v2–v5 | Model route (empty = inherit the root agent). **Per preset**: v2/v3 = subagent model (v3's planner agent has its own `plannerProvider`/`plannerModel` in the preset-specific table); v4 = **resident LLM route** (previously declared but unused, actually wired up in v1.4.1); v5 = member LLM route (empty = inherit the institute office/main agent route) |
 | `solverPersona` / `verifierPersona` / `explorerPersona` | empty | v2·v3 | Persona/requirements injected at the start of the solver/verifier/explorer prompt |
 | `knowledgeContext` | empty | v2·v3 | Shared knowledge/data model description (empty = built-in full version: object/attribute definitions, probability semantics, folder purposes, output completeness requirements; non-empty = overrides and is injected into all subagent prompts) |
 | `solverToolAllow` / `solverToolDeny` | `[]` | v2·v3 | Tools allowed/denied for the solver |
@@ -495,12 +458,12 @@ The historical presets (v2–v5) default to `finalPaper=true`: once the respecti
 | `solverAllowScripts` / `verifierAllowScripts` | empty | v2·v3 | Script tool switch (bash/pwsh): same as above |
 | `solverMaxToolCalls` / `verifierMaxToolCalls` | 0 | v2·v3 | Maximum external tool calls per round (0 = unlimited) |
 | `reportIntervalMs` | 0 | v2·v3 | 0 = event-driven only (write/push only when there is a state update); >0 = timed automatic reporting (milliseconds) |
-| `mathComputation` | `auto` | historical | Math-computation tier: `off` (a true no-op: no probing, no execution, nothing injected into prompts) / `auto` (works once an engine is detected) / `on`. See [`docs/math-computation.md`](docs/math-computation.md) |
-| `mathMode` | `typed+shell` | historical | **Prompt policy only** (the plugin cannot enforce it): `typed+shell` lets the prompt fall back to the host shell when the tool cannot run, but such conclusions must be marked "not tool-archived" and only tool-routed runs count as reproducible supporting material; `typed` never mentions the shell and also disables `engine:'cli'` |
-| `mathEngines` | `[python, r, octave, julia, matlab, maple, wolfram, cli]` | historical | Allowed engines and detection order. The three commercial ones (matlab/maple/wolfram) are detected and licence-checked only and are **never installed**; removing `cli` closes the generic escape hatch |
-| `mathTimeoutMs` | `60000` | historical | Per-run budget in milliseconds (minimum 1000); on timeout the process is terminated |
-| `mathPackages` | `[]` | historical | Packages/toolboxes required by default; a missing one is reported with an install plan - it is **never installed automatically** |
-| `mathInstallScope` | `user` | historical | Install scope; `system` must be given **explicitly on every call and is never remembered** (most managers have no system template, in which case the request is refused) |
+| `mathComputation` | `auto` | v2–v5 | Math-computation tier: `off` (a true no-op: no probing, no execution, nothing injected into prompts) / `auto` (works once an engine is detected) / `on`. See [`docs/math-computation.md`](docs/math-computation.md) |
+| `mathMode` | `typed+shell` | v2–v5 | **Prompt policy only** (the plugin cannot enforce it): `typed+shell` lets the prompt fall back to the host shell when the tool cannot run, but such conclusions must be marked "not tool-archived" and only tool-routed runs count as reproducible supporting material; `typed` never mentions the shell and also disables `engine:'cli'` |
+| `mathEngines` | `[python, r, octave, julia, matlab, maple, wolfram, cli]` | v2–v5 | Allowed engines and detection order. The three commercial ones (matlab/maple/wolfram) are detected and licence-checked only and are **never installed**; removing `cli` closes the generic escape hatch |
+| `mathTimeoutMs` | `60000` | v2–v5 | Per-run budget in milliseconds (minimum 1000); on timeout the process is terminated |
+| `mathPackages` | `[]` | v2–v5 | Packages/toolboxes required by default; a missing one is reported with an install plan - it is **never installed automatically** |
+| `mathInstallScope` | `user` | v2–v5 | Install scope; `system` must be given **explicitly on every call and is never remembered** (most managers have no system template, in which case the request is refused) |
 | `tickIntervalMs` | 2000 | v2·v3 | Scheduler heartbeat interval (milliseconds) |
 | `activityLogCap` | 100 | v2·v3 | Number of activity log entries retained (the report displays at most 30) |
 | `maxExplorerRetries` | 3 | v2·v3 | Upper limit on re-dispatching after an explorer fails to split directions |
@@ -512,19 +475,19 @@ The historical presets (v2–v5) default to `finalPaper=true`: once the respecti
 | `compactAfterRounds` | 8 | v4·v5 | Trigger one soft compaction every N accumulated rounds (uncompacted) |
 | `meetingKeepEvery` | 5 | v4·v5 | Automatically trigger one sync meeting every N accumulated new artifacts |
 | `toolAllow` / `toolDeny` | `[]` | v4·v5 | **Resident / resident-staff tool permissions** (scoped `tools.restrict()` via `startContinuable`'s `toolFilter`; empty = inherit all tools; ⚠️ an empty `allow:[]` rejects all tools); v5's temp workers have their own `tempToolAllow`/`tempToolDeny` |
-| `formalVerify` | `'off'` | historical | **Lean formal verification switch**: `'off'` no additional requirement (default)｜`'encourage'` encouraged (during verification, decide for yourself whether to formalize based on implementation difficulty)｜`'require'` mandatory (a true/false conclusion must first have a "Lean passed" or an explicit blocking record, otherwise it is recorded as undecided and enters the formalization todo list). Any illegal value falls back to `'off'` |
-| `leanCommand` | `'lean'` | historical | The Lean executable to run (e.g. `'lake'`) |
-| `leanArgs` | `[]` | historical | Additional arguments inserted before the file name (e.g. `['env','lean']` together with `leanCommand='lake'`) |
-| `leanTimeoutMs` | `120000` | historical | Upper limit for a single Lean run (milliseconds); the async queue reuses it as the per-compile budget |
-| `leanAsync` | `true` | historical | Lean compile mode: `true` (default) = background queue — `lean_run` / `lean_archive{run:true}` enqueue and return `async.jobId` immediately without blocking the member; `false` = synchronous await (the previous semantics, verbatim) |
-| `leanJobsMaxParallel` | `1` | historical | Background-compile concurrency cap (default 1 = serial; raise it to compile in parallel) |
-| `leanInitiative` | `'normal'` | historical | **Daily formalization eagerness**: `off` / `normal` (default, formalize along the way) / `eager` (more proactive). A **separate knob** from `formalVerify` (which only says how strong verification must be) |
-| `leanSearchPaths` | `[]` | historical | Extra Lean search roots (injected first; the automatic `<VibeMath root>` is added after them; nothing is injected when `leanArgs` already sets `-R`/`--root`) |
-| `finalPaper` | `true` | historical | **Final paper**: written automatically at closure (`false` disables only the automatic trigger; the manual command still works). Full contract: `docs/final-paper.md` |
-| `paperFormat` | `both` | historical | Which text versions to produce: `both` (md+tex) / `md` (skips compilation and must not warn about a missing tex) / `tex` |
-| `paperLanguage` | `zh` | historical | Paper language: `zh` (ctexart, engine prefers xelatex) / `en` (article, pdflatex first) |
-| `paperCompilePdf` | `true` | historical | Compile `paper.pdf` when a LaTeX engine is detected; with no engine or a failed compile, tex+md are still delivered and a warning is logged |
-| `paperLatexCommand` | `''` | historical | Force one LaTeX engine executable (empty = auto-detect per language: xelatex→latexmk→pdflatex→lualatex→tectonic) |
+| `formalVerify` | `'off'` | v2–v5 | **Lean formal verification switch**: `'off'` no additional requirement (default)｜`'encourage'` encouraged (during verification, decide for yourself whether to formalize based on implementation difficulty)｜`'require'` mandatory (a true/false conclusion must first have a "Lean passed" or an explicit blocking record, otherwise it is recorded as undecided and enters the formalization todo list). Any illegal value falls back to `'off'` |
+| `leanCommand` | `'lean'` | v2–v5 | The Lean executable to run (e.g. `'lake'`) |
+| `leanArgs` | `[]` | v2–v5 | Additional arguments inserted before the file name (e.g. `['env','lean']` together with `leanCommand='lake'`) |
+| `leanTimeoutMs` | `120000` | v2–v5 | Upper limit for a single Lean run (milliseconds); the async queue reuses it as the per-compile budget |
+| `leanAsync` | `true` | v2–v5 | Lean compile mode: `true` (default) = background queue — `lean_run` / `lean_archive{run:true}` enqueue and return `async.jobId` immediately without blocking the member; `false` = synchronous await (the previous semantics, verbatim) |
+| `leanJobsMaxParallel` | `1` | v2–v5 | Background-compile concurrency cap (default 1 = serial; raise it to compile in parallel) |
+| `leanInitiative` | `'normal'` | v2–v5 | **Daily formalization eagerness**: `off` / `normal` (default, formalize along the way) / `eager` (more proactive). A **separate knob** from `formalVerify` (which only says how strong verification must be) |
+| `leanSearchPaths` | `[]` | v2–v5 | Extra Lean search roots (injected first; the automatic `<VibeMath root>` is added after them; nothing is injected when `leanArgs` already sets `-R`/`--root`) |
+| `finalPaper` | `true` | v2–v5 | **Final paper**: written automatically at closure (`false` disables only the automatic trigger; the manual command still works). Full contract: `docs/final-paper.md` |
+| `paperFormat` | `both` | v2–v5 | Which text versions to produce: `both` (md+tex) / `md` (skips compilation and must not warn about a missing tex) / `tex` |
+| `paperLanguage` | `zh` | v2–v5 | Paper language: `zh` (ctexart, engine prefers xelatex) / `en` (article, pdflatex first) |
+| `paperCompilePdf` | `true` | v2–v5 | Compile `paper.pdf` when a LaTeX engine is detected; with no engine or a failed compile, tex+md are still delivered and a warning is logged |
+| `paperLatexCommand` | `''` | v2–v5 | Force one LaTeX engine executable (empty = auto-detect per language: xelatex→latexmk→pdflatex→lualatex→tectonic) |
 | `paperEditor` | v4 `office`; v5 `academician` | v4·v5 | Who finalises. v4: `office` (the session root / human side, default) or `resident:<id>` (if that resident has left, it degrades to office and the meta/log say so); v5: `academician` (default, the only editor an unattended run can reach) or `office` (manual `/v5 paper editor=office` only, and only after consulting the whole institute) |
 
 > **Archive = evidence**: every run writes `Computation/<id>/` (receipt carries `scriptPath` + `scriptHash`); after editing a script you MUST re-run it with `mode:'file'` for a NEW receipt (`scriptChanged` / `scriptChangedDuringRun` warn; an old receipt does not represent edited code); archives are append-only. See [`docs/math-computation.md`](docs/math-computation.md) §4.1.
@@ -540,7 +503,7 @@ v2 has **no preset-specific parameters**: its complete parameter set is every ro
 
 #### Final paper
 
-The historical presets (v2–v5) have it **on by default**: after the closure signal fires and **before the run is marked complete**, the run enters the paper phase. In v2 a dedicated "paper writer" subagent assembles the concluded evidence into `Paper/<id>/{paper.md,paper.tex,paper.meta.json,paper.log.md,paper.lock.json}` (plus `paper.pdf` only when an engine is detected). Manual: `/vibe paper [lang=zh|en] [format=both|md|tex] [force]`. A PDF needs a LaTeX engine on the host (`xelatex` preferred for Chinese); with no engine or a failed compile the tex+md are still delivered with only a logged warning — the finalisation is never blocked and an existing pdf is never overwritten. Full contract: `docs/final-paper.md`.
+The classic presets (v2–v5) have it **on by default**: after the closure signal fires and **before the run is marked complete**, the run enters the paper phase. In v2 a dedicated "paper writer" subagent assembles the concluded evidence into `Paper/<id>/{paper.md,paper.tex,paper.meta.json,paper.log.md,paper.lock.json}` (plus `paper.pdf` only when an engine is detected). Manual: `/vibe paper [lang=zh|en] [format=both|md|tex] [force]`. A PDF needs a LaTeX engine on the host (`xelatex` preferred for Chinese); with no engine or a failed compile the tex+md are still delivered with only a logged warning — the finalisation is never blocked and an existing pdf is never overwritten. Full contract: `docs/final-paper.md`.
 
 ### v3 (paper-style md + planner agent + method library) preset-specific parameters
 
@@ -610,7 +573,7 @@ Common controls: `vibe_v5_configure` (configure first) → `vibe_v5_start` (star
 
 ## 📝 Checkpoint resume & manual intervention (two hard requirements)
 
-> ⚠️ The original text of this section describes the **historical presets (v2–v5, no longer shipped)**; for the shipped `vibe-math-vmu` see `vibe-math-vmu/docs/`.
+> This section covers the four classic presets. For VMU, see `vibe-math-vmu/docs/`.
 
 - **Checkpoint resume**: all state is persisted to disk (v2: `VibeMath_State/*.json`; v3: `State/*.json`; **v5: the hardened JSON `State/<institute>.v5state.json` under the institute directory**), and every subagent is a DSH **continuable persistent session** (the conversation is saved automatically by DSH). After a restart, open a new session → `vibe_math_resume` / `vibe_v4_resume` / `vibe_v5_resume` resumes the run. v2/v3 additionally use a **process epoch** to distinguish "same-process pause → resume" (keeping live subagents running) from "cross-process restart" (cleaning up stale tasks). **v3's md knowledge base is itself a narrative breakpoint** — on resume the agent continues writing from the tail of the research log / problem card / proposition card; **in v5 this role is taken by the state file** — recovery is simply "load before read", cross-process and same-process go through the same code path, and when member sessions are rebuilt they are re-seeded by "reading back your own Progress/" (rather than making them start over).
 - **Intervening mid-run**: `manual` mode suspends decisions at key points (v2: explorer/solver dispatch, verification verdicts; v3: the **plan approval gate** (after the planning agent produces a plan, it waits for your approve/reject), the verification verdict gate, and the **method promotion gate** (project methods → global library)); you can switch back to automatic at any time with `set_mode auto` (which automatically clears all pending decisions); you can `message_agent` / `interrupt_agent` any subagent. **v4/v5 are intervenable by nature**: leave a message for a member at any time (`vibe_v5_message`), convene a meeting, pause the whole institute, add or remove positions — members will see it on their next round.
@@ -620,21 +583,21 @@ Common controls: `vibe_v5_configure` (configure first) → `vibe_v5_start` (star
 
 ## 📚 Specification documents
 
-- **v2 (probability-driven)**: [the v2 specification](docs/DEPRECATED-LEGACY-PRESETS.md)
-- **v3 (paper-style md + planning agent + method library)**: [the v3 specification](docs/DEPRECATED-LEGACY-PRESETS.md)
-- **v4 (resident self-organization)**: [the v4 specification](docs/DEPRECATED-LEGACY-PRESETS.md)
-- **v5 (institute system)**: [the v5 specification](docs/DEPRECATED-LEGACY-PRESETS.md) (text specification) · [the v5 detail diagrams](docs/DEPRECATED-LEGACY-PRESETS.md) (the full set of architecture diagrams)
+- **v2 (probability-driven)**: [the v2 specification](vibe-math-v2/实现方案.md)
+- **v3 (paper-style md + planning agent + method library)**: [the v3 specification](vibe-math-v3/实现方案.md)
+- **v4 (resident self-organization)**: [the v4 specification](vibe-math-v4/实现方案.md)
+- **v5 (institute system)**: [the v5 specification](vibe-math-v5/实现方案.md) (text specification) · [the v5 detail diagrams](vibe-math-v5/架构图.md) (the full set of architecture diagrams)
 - **v5 prompts and interaction corpus**: [`prompt-corpus-v5/prompt-corpus-v5.md`](prompt-corpus-v5/prompt-corpus-v5.md) (the verbatim text of every prompt the framework actually emits, so you can manually review whether identity/positions/interaction signatures are correct)
-- **The historical four sets of Lean prompt corpora**: [`prompt-corpus-v2/formal-verify-v2.md`](prompt-corpus-v2/formal-verify-v2.md) · [`prompt-corpus-v3/formal-verify-v3.md`](prompt-corpus-v3/formal-verify-v3.md) · [`prompt-corpus-v4/formal-verify-v4.md`](prompt-corpus-v4/formal-verify-v4.md) (each covering off / encourage / **require** / fidelity branches / work rounds / receipt contract; the workspace is normalized to `<WS>` and the VibeMath root to `<VIBEMATH>`)
-- **The persona source text of the historical presets**: [`prompt-corpus-persona/persona-corpus.md`](prompt-corpus-persona/persona-corpus.md) (the prompts the main agent actually receives: which tools, which parameters, which slash subcommands; generated by `audit-persona-surface.test.mjs` and shipped with the package)
-- **Lean formal verification (a contract shared by the historical four architectures; for `vibe-math-vmu` see that preset's `09-math-formalization.md`)**: [`docs/formal-verification.md`](docs/formal-verification.md)
-- **Final paper (a contract shared by the historical four architectures)**: [`docs/final-paper.md`](docs/final-paper.md) (the five parameters plus `paperEditor` on v4/v5, the "paper phase before the run is marked complete" ordering, the `Paper/<id>/` artifacts and the nine-section skeleton, LaTeX detection with repair-then-degrade, the v4/v5 team co-authoring flow and the v5 office-consultation rule)
-- **Test timing baseline and parallel run recipes**: [`docs/test-timing.md`](docs/test-timing.md) (`node tests/run-tests.mjs` runs **every suite AND every probe** in parallel: `TOTAL 895 (809 suites + 86 probes/variants — JOB counts, not file counts); the authority is `node tests/run-tests.mjs --counts` (JOB counts, not file counts), checked by [`tests/audit-readme-counts.mjs`](tests/audit-readme-counts.mjs); which 491 of the `tests/*.mjs` files ship in the package (378 suites + 113 probe/script files) and which are repository-only is in §1.1 of that document; every runner prints its elapsed time/speedup so the next strategy can be chosen)
+- **The classic four sets of Lean prompt corpora**: [`prompt-corpus-v2/formal-verify-v2.md`](prompt-corpus-v2/formal-verify-v2.md) · [`prompt-corpus-v3/formal-verify-v3.md`](prompt-corpus-v3/formal-verify-v3.md) · [`prompt-corpus-v4/formal-verify-v4.md`](prompt-corpus-v4/formal-verify-v4.md) (each covering off / encourage / **require** / fidelity branches / work rounds / receipt contract; the workspace is normalized to `<WS>` and the VibeMath root to `<VIBEMATH>`)
+- **The persona source text of the classic presets**: [`prompt-corpus-persona/persona-corpus.md`](prompt-corpus-persona/persona-corpus.md) (the prompts the main agent actually receives: which tools, which parameters, which slash subcommands; generated by `audit-persona-surface.test.mjs` and shipped with the package)
+- **Lean formal verification (a contract shared by the classic four architectures; for `vibe-math-vmu` see that preset's `09-math-formalization.md`)**: [`docs/formal-verification.md`](docs/formal-verification.md)
+- **Final paper (a contract shared by the classic four architectures)**: [`docs/final-paper.md`](docs/final-paper.md) (the five parameters plus `paperEditor` on v4/v5, the "paper phase before the run is marked complete" ordering, the `Paper/<id>/` artifacts and the nine-section skeleton, LaTeX detection with repair-then-degrade, the v4/v5 team co-authoring flow and the v5 office-consultation rule)
+- **Test timing baseline and parallel run recipes**: [`docs/test-timing.md`](docs/test-timing.md) (`node tests/run-tests.mjs` runs **every suite AND every probe** in parallel: `TOTAL 896 (810 suites + 86 probes/variants — JOB counts, not file counts); the authority is `node tests/run-tests.mjs --counts` (JOB counts, not file counts), checked by [`tests/audit-readme-counts.mjs`](tests/audit-readme-counts.mjs); which 492 of the `tests/*.mjs` files ship in the package (379 suites + 113 probe/script files) and which are repository-only is in §1.1 of that document; every runner prints its elapsed time/speedup so the next strategy can be chosen)
 - **CI green ≠ releasable**: GitHub `gate` only proves that another clean machine can run the `static` gates + sharded suites green (local `--counts` currently yields 890 jobs = 804 suites + 86 probes (derived by the runner; the numbers move with the test tree); the CI shard scope is **gated 877** = 890 − 13 exclusions); releasability still rests on the local `release-ready.mjs` + real-model/real-host prerequisites — see [`docs/acceptance/ci-gate.md`](docs/acceptance/ci-gate.md).
 - **Static prompt-surface consistency (persona ↔ tool registry ↔ slash command hint/usage)**: [`audit-persona-surface.test.mjs`](tests/audit-persona-surface.test.mjs) (260 assertions, and generates [`prompt-corpus-persona/persona-corpus.md`](prompt-corpus-persona/persona-corpus.md) for manual review) + [`audit-persona-sensitivity.mjs`](tests/audit-persona-sensitivity.mjs) (16 sensitivity probes) — guarding "every registered tool must appear in the persona / every name in the persona must really be registered / the `prefix` and `text` blocks must match line by line / hint, usage, and the actual branch must agree in all three places"
 - **Mandatory checklist for a full review**: [`AUDIT-CHECKLIST.md`](docs/AUDIT-CHECKLIST.md) (this repository's mandatory audit process; §1.9 specifically checks "whether the tool parameter schema can accommodate them")
-- **Prompt/interaction invariants (the historical four corpora together, re-checkable in one command)**: [`audit-prompt-invariants.mjs`](tests/audit-prompt-invariants.mjs) (157 assertions) — encoding, one by one, "the classes of prompt/tool-surface defects that have really occurred historically" as static invariants (abbreviated tool names, projecting a fidelity defect as 0, `defect` written only in the prompt but not implemented, a receipt contract missing `defect`, passing without a note, wrong field names, the `off` tier still being able to write state in its receipt, uncertain corpora, missing probes, **a tool's closed schema that cannot accommodate the parameters in its own documentation**, **keys that the schema declares at the parameter level but silently drops**). Adding `--self-probe` injects these defect shapes in memory and requires the corresponding invariants to **turn red** while the unmutated control run **stays green** (5/5); the script itself additionally carries six self-checks X5–X8b (the comment scanner must recognize regex literals — including regexes **after a keyword** such as `return /…/` — `//` inside strings must be preserved, stripping comments must not change line structure, and the parse-level criterion that "the four sets of source, with comments stripped, must still parse under `node --check`")
-- **Specification ↔ code traceability (the historical four together)**: [`audit-spec-traceability.mjs`](tests/audit-spec-traceability.mjs) (94 assertions) — tools promised in `实现方案.md`/README must really be registered; the four Lean parameters must be accepted by both the documentation and the code
+- **Prompt/interaction invariants (the classic four corpora together, re-checkable in one command)**: [`audit-prompt-invariants.mjs`](tests/audit-prompt-invariants.mjs) (157 assertions) — encoding, one by one, "the classes of prompt/tool-surface defects that have really occurred historically" as static invariants (abbreviated tool names, projecting a fidelity defect as 0, `defect` written only in the prompt but not implemented, a receipt contract missing `defect`, passing without a note, wrong field names, the `off` tier still being able to write state in its receipt, uncertain corpora, missing probes, **a tool's closed schema that cannot accommodate the parameters in its own documentation**, **keys that the schema declares at the parameter level but silently drops**). Adding `--self-probe` injects these defect shapes in memory and requires the corresponding invariants to **turn red** while the unmutated control run **stays green** (5/5); the script itself additionally carries six self-checks X5–X8b (the comment scanner must recognize regex literals — including regexes **after a keyword** such as `return /…/` — `//` inside strings must be preserved, stripping comments must not change line structure, and the parse-level criterion that "the four sets of source, with comments stripped, must still parse under `node --check`")
+- **Specification ↔ code traceability (the classic four together)**: [`audit-spec-traceability.mjs`](tests/audit-spec-traceability.mjs) (94 assertions) — tools promised in `实现方案.md`/README must really be registered; the four Lean parameters must be accepted by both the documentation and the code
 - **v5 static integrity**: [`audit-v5-integrity.mjs`](tests/legacy/audit-v5-integrity.mjs) (≈0.5 s) — functions called but never defined, reads of undeclared `params.*`, methods that do not exist on the session API, documented error codes that are never thrown, leftover development markers, plus a **parse-level self-check of the scanner** (it strips comments/strings/regexes before scanning, and the self-check guarantees that "the stripped source still parses under `node --check`" — 2.3.5 fixed exactly this blind spot where the scanner misread 30 lines); accompanied by [`audit-v5-sensitivity.mjs`](tests/legacy/audit-v5-sensitivity.mjs) (39 probes, and it passes only if they all turn red)
 
 ---
@@ -642,9 +605,7 @@ Common controls: `vibe_v5_configure` (configure first) → `vibe_v5_start` (star
 ## ⚠️ Known limitations (deliberate simplifications)
 
 **v2**:
-- **(DSH ≤ 0.1.6, the directory form)** The installer has **versioned auto-update**: on every DSH start it compares the package version against the record in `<presetRoot>/.vibe-math-installed.json` — **as soon as the version changes (or on the first run of an older installation with no record) it replaces the managed files wholesale, regardless of whether they were modified**; replaced hand-edited originals are first backed up to `<presetRoot>/.vibe-math-backup/<old version>/<preset>/` and listed in the log. Within the same version it **rewrites no files at all** (restarting DSH will not rewrite the presets, nor disturb the generation index it records by mtime), and missing files are restored at any time. To force a full reinstall: delete the managed preset directories and restart DSH (the shipped surface currently has exactly one: `vibe-math-vmu`).
-  On DSH ≥ 0.1.7 the installer **writes none of these directories** (the composition rows of the "Installation" section above supply the presets); at startup it only logs that leftover copies can safely be deleted.
-- **On DSH ≤ 0.1.6 these managed preset directories are owned by the installer**: deleting any file in them or the whole directory only leads to it being restored on the next DSH start (which is exactly why the "force a full reinstall" above works). The directory form also carries only the **framework preset** (the member seat is composition-row only; the old v2–v5 directories do not ship); on DSH ≥ 0.1.7 they are neither read nor written any more, so you can simply delete them; to get rid of them entirely, uninstall this package (`dsh plugin --profile <your profile> remove dsh-vibe-math`).
+- On DSH ≤ 0.1.6, a version change updates all managed files in the five preset directories. Back up local edits before upgrading. The installer stores replaced custom files under `<presetRoot>/.vibe-math-backup/<old version>/<preset>/` and restores missing files on restart. DSH ≥ 0.1.7 uses composition rows.
 - A `flat` verdict takes the **equal-weight mean** of the probabilities the verifiers report when the debate is inconsistent (it is no longer judged `0.5`; the early problem of misjudging a high-confidence disagreement such as 0.9 vs 1 as 0.5 is fixed in v2/v3); `forced` is weighted by historical accuracy + rigor, and accuracy is scored only when the object later receives a boolean verdict.
 - Problems/propositions with `never` priority are **never scheduled**, and do not block strict termination (they count as voluntarily abstaining).
 - The managed preset files are mutually independent and can coexist; only one preset can be selected in a given session at a time.
@@ -681,6 +642,6 @@ Common controls: `vibe_v5_configure` (configure first) → `vibe_v5_start` (star
 
 ## 📄 License
 
-MIT
+MIT. Original work © 2026 ChongCyrus. See `LICENSE` for the full text.
 
 See [v5 member context changes and evaluation protocol](docs/v5-context.md).

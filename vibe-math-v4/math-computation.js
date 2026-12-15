@@ -56,6 +56,17 @@ export const MATH_FAILURE_CODES = Object.freeze([
 
 export const MATH_CAPS = Object.freeze({ stdout: 64 * 1024, stderr: 64 * 1024, file: 4 * 1024 * 1024 })
 
+// ★ ROUND 96: "what value did this run print?" was answered in two places — the policy face (kernel/math.js)
+// answered null-with-a-reason for an empty stdout, while this low-level receipt answered nothing at all, so a
+// member reading `math_computation`'s own result could not tell a missing VALUE from a missing FIELD. One helper,
+// both faces: expression modes print nothing unless the template prints, and 0 would be invented.
+export function printedValueOf(stdout) {
+  const printed = typeof stdout === 'string' ? stdout.trim() : ''
+  return printed !== ''
+    ? { value: printed, valueMissing: null, valueMeans: null }
+    : { value: null, valueMissing: 'stdout-empty', valueMeans: "the engine exited 0 but printed nothing, so NO value was reported: expression modes evaluate without printing. Use a print in the script (or mode 'code') to get a value; a 0 here would have been invented" }
+}
+
 // Archive retention (P2a item 5): a documented CAP that only ever WARNS - the tool never deletes.
 // Per-run: the attempt number that may be created for one archive id (attempt 1 lives in
 // Computation/<id>/, later attempts in Computation/<id>/attempts/<n>/). Per-project: only checked
@@ -213,7 +224,7 @@ export function effectiveMathParams(raw) {
 const ALLOWED_ARGS = ['op', 'engine', 'mode', 'code', 'file', 'expr', 'packages', 'timeoutMs', 'captureFiles', 'record', 'cli', 'scope', 'dryRun', 'confirm', 'mathEngineOverride']
 // AUDIT-B FIX (HIGH): validate the override shape in the same closed-argument spirit as everything
 // else, so the escape hatch is usable but cannot smuggle arbitrary junk into argv assembly.
-const OVERRIDE_ARGV_KEYS = ['versionArgv', 'scriptArgv', 'evalArgv']
+const OVERRIDE_ARGV_KEYS = ['versionArgv', 'scriptArgv', 'evalArgv', 'exprPrint']
 function validateEngineOverride(ov) {
   if (!isObj(ov)) return bad('mathEngineOverride must be an object keyed by engine name')
   for (const name of Object.keys(ov)) {
@@ -770,6 +781,14 @@ function assembleArgv(det, mode, payload) {
     // `python -c 'print(1)'` runs the caller's code, and appending the archived file would silently
     // feed it as `sys.argv[1]` - the caller's argv must win there.
     const runsOwnCode = cliArgv.some((a) => a === '-c' || a === '-m' || a === '-e' || a === '--eval' || a === '--command')
+    // ★★★ RUN 153 (G8): the append rule itself stays EXACTLY as declared ("[command, ...cli.argv, <archived script>]" is
+    // the documented contract, and five suites pin it) — what was missing is that append is sometimes WRONG FOR THE TOOL
+    // and the receipt never said so. On the real run a member drove `xelatex` through this face: argv already named the
+    // .tex, the archived script was appended as a SECOND input, and the receipt said `cliScriptAppended:true` as if that
+    // were ordinary. The face cannot know whether the command takes one input or accepts a script, so it does not
+    // silently change the argv — it SAYS the shape it produced and, when the caller already named an input of its own,
+    // names the conflict: a command that takes exactly one input will read the extra argument as a second one.
+    const namesOwnInput = cliArgv.some((a) => typeof a === 'string' && a !== '' && !a.startsWith('-'))
     const appendScript = !!payload.scriptAbs && (mode === 'code' || mode === 'file') && !runsOwnCode
     if (appendScript) argv.push(payload.scriptAbs)
     return {
@@ -777,6 +796,11 @@ function assembleArgv(det, mode, payload) {
       cli: {
         command: payload.cli.command, argv: cliArgv, scriptAppended: appendScript,
         scriptSkipped: (!!payload.scriptAbs && (mode === 'code' || mode === 'file') && runsOwnCode) ? 'caller argv already provides a program slot (-c/-m/-e/--eval)' : null,
+        // ★ the honest reading of the argv this face produced: append is by design, but it is only right for commands
+        // that take a script and nothing else. A caller who already named an input gets this note instead of silence.
+        scriptConflict: (appendScript && namesOwnInput)
+          ? 'this command already names an input of its own (a non-flag argument in cli.argv), and the archived script was STILL appended after it: a tool that takes exactly one input will read the extra argument as a second one. If that is not what you meant, this face is the wrong door — for LaTeX use vibe_v5_paper { action: "compile" } and for any other one-input tool run it through the host shell (and mark the result not tool-archived)'
+          : null,
       },
     }
   }
@@ -787,8 +811,12 @@ function assembleArgv(det, mode, payload) {
     return { argv: [det.exe].concat((d.scriptArgv || []).map((a) => String(a).split('<script>').join(payload.scriptAbs))) }
   }
   if (mode === 'expr') {
-    if (!d.evalArgv) return { refused: 'engine does not support mode=expr' }
-    return { argv: [det.exe].concat(d.evalArgv.map((a) => String(a).split('<expr>').join(payload.expr))) }
+    // ★ ROUND 94: an expression must be EVALUATED AND PRINTED or there is no value to read back.
+    // `exprPrint` is that template; `evalArgv` stays as the fallback for descriptors that predate it
+    // (the value then reads as null + valueMissing:'stdout-empty', never as an invented 0).
+    const exprTmpl = Array.isArray(d.exprPrint) ? d.exprPrint : (Array.isArray(d.evalArgv) ? d.evalArgv : null)
+    if (!exprTmpl) return { refused: 'engine does not support mode=expr' }
+    return { argv: [det.exe].concat(exprTmpl.map((a) => String(a).split('<expr>').join(payload.expr))) }
   }
   return { refused: 'unknown mode' }
 }
@@ -820,6 +848,9 @@ function applyOverride(det, params, args) {
     versionArgv: Array.isArray(o.versionArgv) ? o.versionArgv.slice() : d.versionArgv,
     scriptArgv: Array.isArray(o.scriptArgv) ? o.scriptArgv.slice() : d.scriptArgv,
     evalArgv: Array.isArray(o.evalArgv) ? o.evalArgv.slice() : d.evalArgv,
+    // ★ ROUND 94: mode:'expr' now runs through `exprPrint` (evaluate AND print). An override that names
+    // only `evalArgv` would silently stop affecting expr mode, so the new key takes an override too.
+    exprPrint: Array.isArray(o.exprPrint) ? o.exprPrint.slice() : d.exprPrint,
     packageProbe: isObj(o.packageProbe) ? o.packageProbe : d.packageProbe,
   })
 }
@@ -1151,7 +1182,7 @@ async function opRun(H, args, params) {
     warnings: warnings,
     determinism: { inputSha256: input, packagesSorted: true, noWallClockInId: true },
   }
-  if (assembled.cli) receipt.cli = { command: assembled.cli.command, argv: assembled.cli.argv, stdinUsed: false, scriptAppended: !!assembled.cli.scriptAppended, scriptSkipped: assembled.cli.scriptSkipped || null }
+  if (assembled.cli) receipt.cli = { command: assembled.cli.command, argv: assembled.cli.argv, stdinUsed: false, scriptAppended: !!assembled.cli.scriptAppended, scriptSkipped: assembled.cli.scriptSkipped || null, scriptConflict: assembled.cli.scriptConflict || null }
   const receiptJson = JSON.stringify(receipt, null, 2)
   await H.writeText(dir + '/receipt.json', receiptJson)
   await H.writeText(dir + '/receipt.md', renderReceiptMd(receipt, fullOut, fullErr))
@@ -1178,6 +1209,7 @@ async function opRun(H, args, params) {
     cliScriptAppended: !!(receipt.cli && receipt.cli.scriptAppended),
     packages: pk.found,
     exit: receipt.exit, timedOut: receipt.timedOut, ms: receipt.ms,
+    ...printedValueOf(String(fullOut).slice(0, MATH_CAPS.stdout)),
     stdout: fullOut.slice(0, MATH_CAPS.stdout), stderr: fullErr.slice(0, MATH_CAPS.stderr),
     truncated: receipt.truncated, artifacts: receipt.artifacts, receipt: receiptRef,
     warnings: warnings,
@@ -1446,7 +1478,13 @@ async function dispatch(H, rawArgs) {
   return out
 }
 
-export function registerMathComputation(host) {
+/**
+ * Bind the shared module to a host adapter. `publish` controls whether the tool is PUBLISHED through the adapter:
+ * a host that already carries the tool (host-math.js `hasTool`) binds without publishing a second copy, because
+ * publishing twice is a named host refusal ("already registered in this scope") that used to surface on an
+ * ordinary read of the math face.
+ */
+export function bindMathComputation(host, { publish = true } = {}) {
   const H = adaptHost(host)
   H.__mathHost = true
   const handler = async function (args) {
@@ -1456,12 +1494,16 @@ export function registerMathComputation(host) {
       return fail('MATH_INVALID_ARGUMENT', null, 'math_computation 内部错误：' + String((e && e.message) || e))
     }
   }
-  H.register(MATH_TOOL_NAME, MATH_TOOL_DESCRIPTION, MATH_TOOL_SCHEMA, handler)
+  if (publish) H.register(MATH_TOOL_NAME, MATH_TOOL_DESCRIPTION, MATH_TOOL_SCHEMA, handler)
   const probe = async function (opts) {
     const h = await probeMathEngines(H, opts)
     return h
   }
-  return { toolName: MATH_TOOL_NAME, description: MATH_TOOL_DESCRIPTION, parameters: MATH_TOOL_SCHEMA, handler: handler, probe: probe, host: H }
+  return { toolName: MATH_TOOL_NAME, description: MATH_TOOL_DESCRIPTION, parameters: MATH_TOOL_SCHEMA, handler: handler, probe: probe, host: H, published: publish }
+}
+
+export function registerMathComputation(host) {
+  return bindMathComputation(host, { publish: true })
 }
 
 export function mathAvailabilityLine(probe, lang, mathMode) {

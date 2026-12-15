@@ -1,0 +1,37 @@
+name: DSH compatibility
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packed-plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.3.0-rc.1', '0.3.0-rc.2']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check manifests and build tarball
+        run: |
+          node tests/audit-installer-compat.test.mjs
+          node tests/audit-market-metadata.test.mjs
+          node tests/compat-classic-host.test.mjs
+          node scripts/release-check.mjs --skip-pack
+          npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP"
+      - name: Install the host outside the project
+        run: |
+          npm install --prefix "$RUNNER_TEMP/host" --no-audit --no-fund --ignore-scripts "@deepseek-ai/dsh@${{ matrix.dsh }}" pnpm@11.28.5
+          echo "$RUNNER_TEMP/host/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Install the packed plugin and exercise all six presets with local replies
+        run: |
+          node scripts/ci/dsh-smoke.mjs "$RUNNER_TEMP/host/node_modules/@deepseek-ai/dsh" "$RUNNER_TEMP"/dsh-vibe-math-*.tgz

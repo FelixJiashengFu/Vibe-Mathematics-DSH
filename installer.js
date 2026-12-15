@@ -1,14 +1,11 @@
 // dsh-vibe-math merged bundle installer — VERSIONED AUTO-UPDATE.
-// When this bundle is installed (e.g. `dsh plugin --profile <name> add dsh-vibe-math`, or from the
-// dsh-market), this plugin copies the shipped preset directory (`vibe-math-vmu` — the
-// vibe-math-unify framework preset) out of the package into the DSH preset root, so the user
-// immediately gets it in the picker. The legacy v2–v5 presets are ARCHIVED and not shipped.
+// On DSH <= 0.1.6 the installer writes the five directories in the shared roster:
+// V2–V5 (upstream v2.8.5) and VMU (upstream main). On newer DSH versions the
+// generated patch declares all six presets, including the VMU member seat.
 //
-// ONE PRESET DIRECTORY, TWO PRESETS ON THE COMPOSITION LINE (round-3 audit C#27 — the truth, named):
-//   · DIRECTORY LINE (DSH <= 0.1.6, where an agent preset IS a directory): only `vibe-math-vmu` is
-//     copied here (`PRESETS` below is the single source of that list).
-//   · COMPOSITION-ROW LINE (DSH >= 0.1.7, where an agent preset is a row): `cordis.patch.yml` declares
-//     TWO presets — `vibe-math-vmu` (office) and `vibe-math-vmu-member` (the member seat: the same
+//   · DIRECTORY LINE (DSH <= 0.1.6): PRESETS is derived from the shipped roster.
+//   · COMPOSITION-ROW LINE (DSH >= 0.1.7): cordis.patch.yml declares
+//     V2–V5, vibe-math-vmu (office) and vibe-math-vmu-member (the same
 //     framework with the host-escape rows removed by scripts/build-preset-rows.mjs#MEMBER_DROP).
 //     The member seat is a PRODUCT FEATURE, not legacy compatibility: `vmu.turn.childPreset` names the
 //     preset a member's child session is created with (empty default = inherit the caller).

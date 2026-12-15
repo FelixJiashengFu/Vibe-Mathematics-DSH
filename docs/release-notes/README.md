@@ -1,5 +1,7 @@
 # dsh-vibe-math — 发布历史索引（中文）
 
+> 2.9.0 起由 [Vibe-Mathematics-DSH](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH) 独立维护。此前条目记录[原项目](https://github.com/ChongCyrus/Vibe-Mathematics)的发布历史。
+
 本文件是发布历史的**中文索引**，每个版本一行。**2.7.0 之前的发布说明只有中文**；自 2.7.0 起每个版本都同时提供
 中英两份（`RELEASE-NOTES-<version>.md` 中文、`RELEASE-NOTES-<version>.en.md` 英文），结构由
 [`TEMPLATE.md`](./TEMPLATE.md) 规定，中文文件是该版本的权威来源。英文索引见
@@ -7,6 +9,7 @@
 
 | 版本 | 关键变化 | 说明 |
 |---|---|---|
+| 2.9.0 | DSH 独立维护版。适配 0.3.0-rc.1 和 rc.2，同时提供 v2.8.5 的四个经典预设和 VMU 框架席、成员席。 | [中文](./RELEASE-NOTES-2.9.0.md) · [English](./RELEASE-NOTES-2.9.0.en.md) |
 | 2.8.5 | 补丁：Lean 形式化通道**恢复可用**（搜索根旗标改用 Lean 4 的 `-R`；此前编译器在参数解析阶段即失败 ⇒ 真机实测编译通过、归档 `Verified/Lean/` 并被另一成员复用）；"装了但不在 PATH"的 TeX 引擎现在能**有界**发现（只查文档化位置、不扫全盘、不自动安装，`triedPaths` 具名）；提示词不再要求成员做做不到的事；v5 新增**合作/管理/工作经验反馈库**（`self`/`team` 自我调整、`interpersonal` 需评估＋事后回填，开关 `feedback`）；安装/升级写明 `pnpm` 前置与**显式版本**。 | [中文](./RELEASE-NOTES-2.8.5.md) · [English](./RELEASE-NOTES-2.8.5.en.md) |
 | 2.8.4 | 补丁：v5 **会议看门狗**不再在"被点名的成员仍在进行中"时放弃会议（软界内豁免、硬界 3 倍预算仍会放弃）⇒ 正常发言回到正常小节，「会后补记」退回为保险；修复前真机实测一次运行 **1067** 次补记、**863** 次定稿被拒。 | [中文](./RELEASE-NOTES-2.8.4.md) · [English](./RELEASE-NOTES-2.8.4.en.md) |
 | 2.8.3 | 补丁：会议**收束后到达的发言**不再静默丢弃（作为具名「会后补记」写入纪要、只增不覆盖）；`force` 重启后 `paperEditor="office"` 的定稿拒绝**说明原因**（新增 `restarted:true` ＋ `forceReason`，并写明"计数随新论文重置、需重新征询"）；文档明确「`force` ＝ 一张新论文」。 | [中文](./RELEASE-NOTES-2.8.3.md) · [English](./RELEASE-NOTES-2.8.3.en.md) |

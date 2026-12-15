@@ -1,36 +1,68 @@
-# Vibe Mathematics — 多代理数学问题求解与验证框架（`vibe-math-vmu` 研究所体系）
+# Vibe Mathematics for DSH
 
 [English](README.en.md) | 中文
 
-[![npm](https://img.shields.io/npm/v/dsh-vibe-math)](https://www.npmjs.com/package/dsh-vibe-math)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![GitHub stars](https://img.shields.io/github/stars/ChongCyrus/Vibe-Mathematics)](https://github.com/ChongCyrus/Vibe-Mathematics)
+[下载 2.9.0 安装包](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/download/v2.9.0/dsh-vibe-math-2.9.0.tgz) · [安装与升级](#安装与升级) · [发布说明](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/tag/v2.9.0)
 
-> 运行在 **DeepSeek Harness** 内的 **vmu 研究所体系**：**1 个安装目录 `vibe-math-vmu` + 2 个 preset id**（框架席 `vibe-math-vmu`；成员席 `vibe-math-vmu-member`，composition-row 注册、无独立目录）——
-> 用多代理协作自动求解数学问题并对结论做多代理交叉验证；院士 + 常驻研究员 + 临时工，公共规章、群聊与会议、
-> compare-and-set 任务板、`Verified/` 门槛；状态存于研究所目录下的加固 JSON，**不写入宿主会话日志**（零 token 存储成本）。
-> **断点续跑 / 中途人工干预 / 进度汇报 / 自然语言驱动**是这个 preset 的底座能力；机构差异通过 `vibe-math-vmu/packs/<id>`（换 pack）表达。
->
-> **发货面（三份清单，一个 bundle）**：安装器 `installer.js` 的 `PRESETS` **只装 1 个目录 `vibe-math-vmu`**；生成物 `cordis.patch.yml` 在 DSH ≥ 0.1.7 上声明 **2 个 preset id**——`vibe-math-vmu`（框架席）与 `vibe-math-vmu-member`（**成员席**：同一套 bundle，按 `scripts/build-preset-rows.mjs` 的 `MEMBER_DROP` 去掉 shell/后台作业/自我分派/联网/直接问用户//goal 六类宿主出口，并带 `packToolAllow`）。成员席**不由安装器安装**（无独立目录/文件，只在组合行里注册）；DSH ≤ 0.1.6 的目录形态只有框架席。
-> `v2`/`v3`/`v4`/`v5` 等旧 preset **已弃用、不再随包发货**（`package.json#files` 里没有旧 preset 目录）。
-> 旧 preset 只作历史参考，见 [`docs/DEPRECATED-LEGACY-PRESETS.md`](docs/DEPRECATED-LEGACY-PRESETS.md)；本 README 后续章节保留它们的架构描述（**已下线**），当前可用能力以 `vibe-math-vmu` 与 `vibe-math-vmu/docs/` 为准。
->
-> **想增加更多 preset**：复制/新建一个 bundle，用自己的 id 在 `cordis.patch.yml` 里加一条 `preset-declaration` 行（DSH ≥ 0.1.7），或把目录放进 `~/.dsh/.agent-presets/<id>/`（DSH ≤ 0.1.6）；见「[发货面：两个 preset id、一个安装目录](#-发货面两个-preset-id一个安装目录与如何加更多)」。
+**2.9.0 支持 DeepSeek Harness 0.3.0-rc.1 和 0.3.0-rc.2。** 一个插件包同时提供四个经典预设和 VMU 研究所框架。已有项目可沿用原来的预设和工作目录。
 
-安装本插件包后，DSH 的预设选择器里会出现**框架席** preset `vibe-math-vmu`（显示名 **Vibe Math VMU**）；DSH ≥ 0.1.7 还会看到**成员席** `vibe-math-vmu-member`（由 `cordis.patch.yml` 的组合行声明、**不由安装器安装**，三源口径见下面「发货面」一节）。
+| 你想怎么研究 | 新建会话时选择 |
+|---|---|
+| 用概率调度求解与复核，保留 JSON 问题库 | `vibe-math-v2` |
+| 让规划代理安排研究步骤，把命题和方法写进 Markdown | `vibe-math-v3` |
+| 让常驻成员自行分工、讨论，按全员共识验证 | `vibe-math-v4` |
+| 由院士分派任务，成员按法定票数表决 | `vibe-math-v5` |
+| 用 pack 配置研究所的议事规则、验证流程和工具 | `vibe-math-vmu` |
 
-> **⚠️ 旧 preset 已下线（v2 / v3 / v4 / v5 / v5r）**：它们**不随包发货**，只保留在本仓库历史与
-> [`docs/DEPRECATED-LEGACY-PRESETS.md`](docs/DEPRECATED-LEGACY-PRESETS.md) 中作参考；新机构请用 `vibe-math-vmu` ＋ pack。
+VMU 还为子会话注册 `vibe-math-vmu-member` 成员席。首次使用 VMU 时请选择框架席 `vibe-math-vmu`，再让代理用 `vibe_vmu_status` 查看当前配置。
+
+本仓库由 FelixJiashengFu 独立维护。原作 [ChongCyrus/Vibe-Mathematics](https://github.com/ChongCyrus/Vibe-Mathematics) 采用 MIT 许可证，© 2026 ChongCyrus。经典预设来自 [v2.8.5](https://github.com/ChongCyrus/Vibe-Mathematics/tree/v2.8.5)，VMU 来自上游主分支 [e4afda59](https://github.com/ChongCyrus/Vibe-Mathematics/commit/e4afda59f865f16c180052f74870304b646dfefc)。
+
+## 安装与升级
+
+### 桌面版
+
+使用桌面应用内置的插件管理器，选择从 [发布包 URL](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/download/v2.9.0/dsh-vibe-math-2.9.0.tgz) 安装，或通过绝对路径选择下载好的 `dsh-vibe-math-2.9.0.tgz`。确认已启用插件，重启应用，再新建会话。`desktop` 是桌面应用保留的 profile，独立 CLI 会拒绝对它的操作。
+
+### 命令行
+
+> **前置**：命令行安装需要 `dsh` 和 `pnpm`。插件支持 Node.js `^22.19.0 || >=24.0.0`。示例使用 `web`，如果你使用其他命令行 profile，请替换为实际名称。
+
+```sh
+dsh --version
+pnpm --version
+dsh plugin --profile web add https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/releases/download/v2.9.0/dsh-vibe-math-2.9.0.tgz
+```
+
+已下载文件时，可把上面的 URL 换成带引号的本地 **绝对路径**。DSH 在 profile 目录下运行 pnpm，当前终端的相对路径可能指向另一处。
+
+### 升级与首次运行
+
+1. 从上游升级时，先保存正在运行的任务和手动改过的预设。两版共用包名 `dsh-vibe-math`，请按上面适用于你的安装方式更新。请保留已有 profile、会话和研究目录。
+2. 重启 DSH，在该 profile 下新建会话，选择表中的一个预设。可先问“当前有哪些题目？只报告进度，不启动新的求解。”
+3. 继续旧项目时，使用原有的预设 ID 和工作目录。切换到 VMU 不会自动转换经典预设的数据。
+
+### 安装/升级排查（pnpm 与版本）
+
+- **仍显示 2.8.5 或插件被禁用**。旧文档中的 `add dsh-vibe-math@<版本>` 会从 npm 解析上游包。安装此独立版请使用上面的 GitHub 发布包。在目标 profile 目录运行 `pnpm list dsh-vibe-math --depth 0` 核对版本。
+- **安装失败**。检查 `pnpm --version`，确认网络可访问 GitHub 发布页。检查 `~/.dsh/profiles/<profile>/hub.log` 中的安装错误。
+- **预设未出现**。确认当前运行的 DSH 使用同一 profile，检查是否已有同名自定义预设。插件会保留已注册的同名声明。
+
+### DSH 版本与预设注册
+
+- 保留上游 `0.1.x` 和 `0.2.x` 兼容范围，含 `0.2.1-rc.2`。新版同时支持 `0.3.0-rc.1` 和 `0.3.0-rc.2`。具体预发布版本由 `package.json` 的 `engines.dsh`、`dsh.engines.dsh` 和可选的 `@deepseek-ai/dsh-base` peer 依赖共同声明。
+- 在支持组合声明的 DSH（≥ 0.1.7）上，`cordis.patch.yml` 注册 **6 个预设 ID**。成员席复用 VMU 目录，限制可调用的宿主工具。在目录式 DSH（≤ 0.1.6）上，安装器管理 **5 个目录**，包括 v2 至 v5 和 VMU 框架席。
+- 自定义 VMU 可从 `vibe-math-vmu/packs/` 开始。新增预设请使用独立 ID，修改 `scripts/build-preset-rows.mjs` 并重新生成 `cordis.patch.yml`。
 
 ---
 
 ## 🧭 导航：我想要……→ 从这里开始
 
 - **马上开始用（第一次跑）** → [5 分钟上手](#-5-分钟上手)
-- **发货面（唯一 preset / 旧 preset 去哪了 / 怎么加更多）** → [`docs/DEPRECATED-LEGACY-PRESETS.md`](docs/DEPRECATED-LEGACY-PRESETS.md)
-- **历史架构（v2–v5，已下线）的定位、流程与分工** → [架构图](#-架构图v2--v3--v4--v5) · [历史架构与分工](#-历史架构与分工v2v5已下线)
+- [经典预设与 VMU 的对应关系](docs/DEPRECATED-LEGACY-PRESETS.md) · [VMU 文档](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/tree/v2.9.0/vibe-math-vmu/docs)中的 `18-command-and-protocol-reference.md` 提供工具索引。上游文档里的安装示例适用于旧发行版，本版请按[安装与升级](#安装与升级)操作。
+- **如何选择 v2–v5** → [架构图](#-架构图v2--v3--v4--v5) · [经典架构与分工](#-经典架构与分工v2v5)
 - **新功能：最终论文（收口时自动产出）** → [功能特色](#-功能特色) · [完整契约](docs/final-paper.md)
-- **Lean 形式化验证** → [Lean 形式化验证](#-lean-形式化验证历史架构共用可调开关) · [完整契约](docs/formal-verification.md)
+- **Lean 形式化验证** → [Lean 形式化验证](#-lean-形式化验证经典架构共用可调开关) · [完整契约](docs/formal-verification.md)
 - **可观测面（`status()` / `report()` 字段与作用域）** → [完整字段表](docs/status-report-fields.md)
 - **目录里都有什么** → [目录结构](#-目录结构)
 - **调参数** → [参数速查表](#-参数速查表)
@@ -41,10 +73,10 @@
 
 ## 🧩 架构图（v2 + v3 + v4 + v5）
 
-> ⚠️ **历史架构图（v2–v5，已下线）**：当前发货的 `vibe-math-vmu` 的架构见该 preset 的 `02-architecture.md`。
+> 下图介绍四个经典预设。VMU 架构详见该预设文档中的 `02-architecture.md`。
 
 > 静态架构图；完整流程说明见 [docs/架构图.md](docs/架构图.md)（v1 历史架构图；v2 起目录布局已变更）与
-> [vibe-math-v5/架构图.md](docs/DEPRECATED-LEGACY-PRESETS.md)（v5 全套细节图）；
+> [vibe-math-v5/架构图.md](vibe-math-v5/架构图.md)（v5 全套细节图）；
 > 可编辑生成脚本：中文 v2/v3 海报由 matplotlib 脚本生成 [v2](docs/generate_framework_diagram_v2.py) / [v3](docs/generate_framework_diagram_v3.py)（matplotlib → PNG）；
 > 英文版 v2/v3 由零依赖 Node 脚本生成 [v2-en](docs/generate_framework_diagram_v2_en.mjs) / [v3-en](docs/generate_framework_diagram_v3_en.mjs)（→ **SVG**）；
 > [v4](docs/generate_framework_diagram_v4.mjs) / [v5](docs/generate_framework_diagram_v5.mjs)
@@ -77,7 +109,7 @@
 
 ---
 
-### Vibe Math V5（研究所体系）🧪 实验性 · 最新
+### Vibe Math V5（研究所体系）🧪 实验性
 
 **一句话定位**：把 v4 的"一群互相留言的常驻"升级为一座**研究所**——有**院士**（领头人）、**常驻研究员**、
 **临时工**三类职员，有所内**公共规章**，有**群聊与会议**，有**自主雇佣/解雇**，并且
@@ -86,7 +118,7 @@
 ![Vibe Math V5 架构图](示例图/框架图-v5.svg)
 
 > 图源与全部细节图（成员生命周期、一轮时序、共识状态机、会议流程、调度优先级、状态折叠、
-> 提示词构成、任务板、职权矩阵）：[`vibe-math-v5/架构图.md`](docs/DEPRECATED-LEGACY-PRESETS.md)。
+> 提示词构成、任务板、职权矩阵）：[`vibe-math-v5/架构图.md`](vibe-math-v5/架构图.md)。
 > 上面这张 SVG 由零依赖脚本生成：`node docs/generate_framework_diagram_v5.mjs`。
 
 ```mermaid
@@ -116,15 +148,15 @@ flowchart TB
 
 **一句话流水线**：所办（会话根/人）`configure → start` 建所 → **院士**（academician，组织与协调中心）拆解原问题并**分派**任务、定优先级、主持会议、督导进度；**常驻研究员**各自研究并持有表决权，**临时工**可按需雇入（无表决权、可被真实解雇）。**框架只做媒介，绝不指派任务**；一切结论都要 **≥ m = min(`quorumCap`, 在册有表决权人数) 张布尔票且全部同向**才写入 `Verified/`（反向票阻塞、弃权不计票但计入平均概率，未达门槛留库附平均概率）；会议与验证**双向互斥**；状态写在研究所目录下的加固 JSON `State/<研究所>.v5state.json`（零 token 成本、串行写、读前必 load）；**仅当全体有表决权者都认为原问题已解决**才结题。
 
-> 职位与职权、求真规则细节、运行机制、状态与持久化、提示词构成、研究所目录、工具面、与 v4 的差异：见 [`vibe-math-v5/架构图.md`](docs/DEPRECATED-LEGACY-PRESETS.md) §13「从 README 移入的 v5 说明」（原文保留）；参数见[参数速查表](#-参数速查表)，最终论文见 [`docs/final-paper.md`](docs/final-paper.md)。
+> 职位与职权、求真规则细节、运行机制、状态与持久化、提示词构成、研究所目录、工具面、与 v4 的差异：见 [`vibe-math-v5/架构图.md`](vibe-math-v5/架构图.md) §13「从 README 移入的 v5 说明」（原文保留）；参数见[参数速查表](#-参数速查表)，最终论文见 [`docs/final-paper.md`](docs/final-paper.md)。
 
 ---
 
 ## ✨ 功能特色
 
-> ⚠️ 本节原文描述**历史 preset（v2–v5，已不随包发货）**；当前发货的 `vibe-math-vmu` 的对应能力与用法见 `vibe-math-vmu/docs/`。
+> 本节介绍 v2–v5 经典预设。VMU 的对应功能详见 `vibe-math-vmu/docs/`。
 
-- **最终论文（历史预设 v2–v5 默认开启；`vibe-math-vmu` 的论文链见 `vibe-math-vmu/docs/`）**
+- **最终论文（经典预设 v2–v5 默认开启；`vibe-math-vmu` 的论文链见 `vibe-math-vmu/docs/`）**
 - **多代理自动求解**：主代理把问题交给调度器，调度器派发 explorer / solver / verifier（v2/v3）与 **planner（规划代理，v3）**、**method-keeper（方法整理代理，v3）** 等子代理协同求解，**你无需逐节点手操**。
 - **多代理交叉验证**：每个结论交给 ≥3 个「严苛审稿人」**独立审查 → 辩论（交流群）→ 裁决**（v3 默认**近共识裁决**：同侧且均值 ≥0.85/≤0.15 取均值，避免"0.9 vs 1"被误判成 0.5）。
 - **论文式 Markdown 知识库（v3）**：问题清单（含问题间依赖、后生问题产生原因与计划）、研究日志、命题、方法库全部以 md 论文/研究报告式书写与续写（方向重派生时旧方向的日志自动归档保留）；**只有 `Verified/` 与验证器判真/假的对象绝对可信**，其余 md（含方法库未验证断言）仅作经验参考。
@@ -142,7 +174,7 @@ flowchart TB
 **v4 / v5 特有**：
 
 - **常驻自组织（v4）**：起始产生 N 个**持久化常驻子代理**，此后**所有任务安排由它们互相留言 + 开会自行决定**（框架只做消息总线/会议/任务板，绝不分配任务）。
-- **研究所体系（v5）**：在 v4 的自组织之上引入**现实研究所的组织形式**——**院士**（领头人）负责拆解、**分派**、定优先级、主持会议、督导进度；**常驻研究员**有表决权并可**自主雇佣/解雇自己的临时工**；**临时工**无表决权；全部组织动作都由**所内成员**完成，框架仍然只做媒介。详见上方 [Vibe Math V5](#vibe-math-v5研究所体系-实验性--最新) 一节。
+- **研究所体系（v5）**：在 v4 的自组织之上引入**现实研究所的组织形式**——**院士**（领头人）负责拆解、**分派**、定优先级、主持会议、督导进度；**常驻研究员**有表决权并可**自主雇佣/解雇自己的临时工**；**临时工**无表决权；全部组织动作都由**所内成员**完成，框架仍然只做媒介。详见上方 [Vibe Math V5](#vibe-math-v5研究所体系-实验性) 一节。
 - **可调的一致性门槛（v5）**：对象要进 `Verified/`，需要 **≥ m = min(`quorumCap`, 在册有表决权人数)** 名有表决权者投出**一致的布尔票**（全 `1` 或全 `0`）；**反向票阻塞**、**弃权不计票但计入平均概率**；未达门槛则**留库附平均概率与完整辩论录**，不强行裁决。
 - **零 token 成本的状态持久化（v5）**：研究所状态写在**研究所目录下的加固 JSON** 里（`State/<研究所>.v5state.json`），不进模型上下文；跨进程与同进程恢复走同一条代码路径（读前必 load）。
 - **真实可逆的编制（v5）**：雇佣会创建常驻子会话，解雇会取消在途回合、释放子会话、收回其任务并丢弃未投递邮件；代号永不复用。
@@ -150,15 +182,15 @@ flowchart TB
 
 ---
 
-## 🧮 Lean 形式化验证（历史架构共用，可调开关）
+## 🧮 Lean 形式化验证（经典架构共用，可调开关）
 
-> 本节是历史架构（v2–v5）的说明；当前 `vibe-math-vmu` 的形式化面向见 [`docs/formal-verification.md`](docs/formal-verification.md)。
+> 四个经典预设共用[形式化验证规则](docs/formal-verification.md)。VMU 详见该预设文档中的 `09-math-formalization.md`。
 
 **它改变的不是"更严格一点"，而是审查对象本身。** m 个代理一致认为"这是对的"仍然是**共识**——
 排除不了共同误解；Lean 通过是**机器核对**。于是剩下的唯一不确定项缩小为一个人能有效审查的问题：
 **Lean 代码里的定义 / 对象 / 条件 / 假设 / 结论，是否与命题原文完全一致（忠实性）？**
 
-- **开关 `formalVerify`（历史架构同名，默认 `'off'`）**
+- **开关 `formalVerify`（经典架构同名，默认 `'off'`）**
 
 - **⚠️ 忠实性缺陷 ≠ 命题为假（重要）**：Lean 通过只保证"这段代码过了内核"，**不保证它说的就是命题想说的**。表决者逐条核对后发现 Lean 代码与命题原文不一致（写窄 / 写宽 / 换了对象 / 漏了条件）时：**不得投 0**（投 0 的含义是"该命题为假"——那会把"形式化不合格"记成"命题被证伪"，v5 的全 0 一致规则下甚至写进 `Verified/` 标注**假**，用来求真的机制反而伪造出一个错误的否定结论）；正确做法是投一个严格介于 0 与 1 之间的值（记为弃权）+ 用回执 `formal:{decision:'defect', note:'<具体偏差>'}` 记录偏差，框架随即**撤回这条证明的「已通过」状态**（降级为 `attempted`、删除 `Verified/Lean/<id>.lean`、宿主删不掉时改写为"已撤回"说明、写入「形式化待办」），`require` 档下本次裁定不定论（`encourage` 档没有门禁，不得声称框架会强制搁置）；只有表决者**独立于这份 Lean 代码**也能确定命题为假（并能给出独立理由）时才投 0。
 - **回执通道与三条硬要求**（不调用 Lean 工具的成员也能留下判断，`require` 档下必须留）：回执字段 `"formal": {"target":"<对象id>", "decision":"used|blocked|defect", "file":"Formal/<对象id>.lean", "note":"难度判断/阻塞原因/具体偏差"}`；`decision='blocked'`/`'defect'` 时 **`note` 必填**（缺则整条拒绝），`used` 只把对象记为 `attempted`，`off` 档下该通道**失效**（否则 `off` 就不是真正的无操作）。另外三条：注入文本里的工具名一律**全称**（`<prefix>_lean_archive` 不是 `lean_archive`——缩写不是注册名）；归档可复用定义/引理**前先跑通**，跑不通不许进库；**工具链缺失**（`LEAN_NOT_FOUND` 解析不到可执行文件 / `NO_SUBPROCESS` 宿主没有 subprocess 服务）时把代码写下来归档并在 `note` 写明"宿主无 Lean 工具链"——这算显式阻塞原因，门禁据此放行，不会因为装不了 Lean 而卡死。
@@ -168,84 +200,11 @@ flowchart TB
 - **五个工具（每个架构一套，前缀跟随各自命名）**：`<prefix>_lean_run` 在宿主 `subprocess` 服务上执行 Lean（`leanAsync=true` 时入队即返回 `{async:{jobId,state}}`，否则同步返回 `{ok, exitCode, ms, stdout, stderr}`），**绝不抛异常**（缺工具链 → `LEAN_NOT_FOUND`、超时 → `LEAN_TIMEOUT`、越界路径 → 拒绝）；`<prefix>_lean_archive`：`kind='def'/'lemma'` 归档到**跨项目** `Formal/Lib|Proved`（同内容去重），`kind='proof'` 写 `Formal/<target>.lean` 并**只在作业 `settled(ok)` 时**写 `Verified/Lean/<target>.lean` 标记该对象为 Lean 通过，`kind='blocked'` 记录显式难度判断/阻塞原因（**原因必填**）；`<prefix>_lean_lib` 重建并返回三处索引、逐对象状态与后台作业，**写新定义前先查重复用**；`<prefix>_lean_read` 取回归档原文（逐字复用，限 `Formal/Lib|Proved`、64KB）；`<prefix>_lean_job` 查看/等待后台编译作业（只读）。例如 v5 是 `vibe_v5_lean_*`，v2/v3 是 `vibe_math_lean_*`，v4 是 `vibe_v4_lean_*`（各有 run / archive / lib / read / job 五个）。
 - **边界（有意为之）**：框架**不内置 Lean**（不装工具链、不下载依赖；工具链缺失时优雅降级并如实记录）；框架**不判断忠实性**（那是代理/人审查并投票的对象，框架只负责把审查焦点**换成**忠实性）；**Lean 通过 ≠ 命题为真**——它只表示"这段形式化代码通过了内核检查"。
 
-历史预设的 persona
+主代理实际收到的提示词见 [persona 语料](prompt-corpus-persona/persona-corpus.md)。
 
 ---
 
-## 🚀 安装
-
-两种安装方式，任选其一（也可并存）：
-
-### 方式 A：作为插件包一键安装（推荐，装出框架 preset `vibe-math-vmu`；成员席由组合行提供）
-
-桌面版在「设置 → 插件」里安装 `dsh-vibe-math`；命令行 profile 用（**务必带版本号**）：
-
-```sh
-# 前置：DSH 的插件安装会调用 pnpm（它不自带 pnpm）——先确认它可用：
-pnpm --version
-
-# 安装本包（带显式版本；不带版本可能停在旧版，原因见下）：
-dsh plugin --profile <你的 profile> add dsh-vibe-math@<版本>
-# 或从 GitHub 直装：
-dsh plugin --profile <你的 profile> add github:ChongCyrus/Vibe-Mathematics
-```
-
-> **前置**：`dsh plugin …` 需要一个可用的 **`pnpm`**（DSH 把安装**转交 pnpm**，且**不自带**它）。缺失时命令以 **`exit 1`** 结束，而**插件市场可能不显示原因** ⇒ 请附 `~/.dsh/profiles/<profile>/hub.log`（DSH 的安装日志）来定位。
->
-> **为什么示例都带 `@<版本>`**：pnpm 优先按 profile 的 `package.json` 与 `pnpm-lock.yaml` 解析裸包名，**不带版本可能装到旧版**；本机实测 `@latest`、`@^2`、`pnpm update --latest`、`pnpm add …@latest` **四种写法都拿不到新版**，**只有显式版本**（如 `@2.8.5`）会真的升级。安装与升级都用 `add dsh-vibe-math@<版本>`（用 `add` 而非 `update`）。
-
-之后新建会话，在预设选择器里选择 **Vibe Math VMU**（框架席）即可使用；`vibe-math-vmu` 的工具前缀是 `vibe_vmu_*`，输入框键入 `/vmu` 有自动补全。DSH ≥ 0.1.7 上还会看到 **Vibe Math Unify · 成员席**（`vibe-math-vmu-member`，见「发货面」一节）。
-**两个 DSH 世代的落点不同，本包自动适配**：
-
-- **DSH ≥ 0.1.7（当前）**：agent preset 由组合行声明。本包在 `cordis.patch.yml`（`scripts/build-preset-rows.mjs` 生成）里声明**两个 preset id**：`vibe-math-vmu`（框架席）与 `vibe-math-vmu-member`（成员席）
-- **DSH ≤ 0.1.6**：preset 仍是目录形式，安装器把**框架 preset** 写入
-
-**升级包版本后重启 DSH，受管内容会被整体替换成新版本的字节——包括你手动改过的文件。** 这是有意的：一个"一半旧版、一半新版"的 preset 会挂不上或行为诡异，而你在外面看不出来。**被替换掉的手改内容不会丢**：目录形式下原文会先备份到 `~/.dsh/.agent-presets/.vibe-math-backup/<旧版本>/<preset>/`，文件名会在日志里列出。
-**要自定义 preset 就别改受管内容**——复制一份（预设选择器里的复制动作，或在自己的 bundle 里用新的 id 声明）。注意：在当前 DSH 里你若为**同名 id** 保存了自己的声明，本包会放弃注册并打印一行说明，以你的声明为准。
-
-### 方式 B：手动声明（自定义 / 二次开发）
-
-- **DSH ≥ 0.1.7**：把你要发布的 bundle（如 `vibe-math-vmu/agent.cordis.yml`）整段
-- **DSH ≤ 0.1.6**：把该 bundle 目录下的
-
-新建会话后在 preset 选择器里选 **「Vibe Math VMU」**
-
-> 改过 preset 定义后需**重启 DSH 进程**再开新会话（preset 的 standing mount 会缓存到进程退出）。
-
-### DSH 版本适配与依赖
-
-- **支持范围**：`0.1.2-alpha.4` … `0.2.0-rc.2`（11 个版本声明为 `compatible`，实测目标 `0.2.0-rc.2`；`engines.node` 为 `^22.19.0 || >=24.0.0`）——逐版本声明、`engines.dsh` 区间与 `peerDependencies` 见 `package.json`（`dsh.compatibility.dshReleases`）。
-- **交付形态**：DSH ≥ 0.1.7 走**组合行声明**（`agentPresets` 服务），DSH ≤ 0.1.6 走 `~/.dsh/.agent-presets/<id>/` 目录 + preset picker——一份 bundle 同时兼容两条线。
-- **硬约束**：v5 研究所状态**只**写 `State/<研究所>.v5state.json`，**绝不**写宿主会话日志——DSH 遇到日志里不认识的事件类型会**拒绝加载整个会话**，会话下次恢复将打不开。
-- **其余细节**（宿主插件行与必需服务、启动自检与能力门槛、常驻数量上限、2026 的三处修复、`dsh.bundle.patch` 约束、升级路径与 `peerDependencies`）：见 `docs/COMPAT-AUDIT-ROUND2.md`（安装与升级见其 §9）；升级本包用 `dsh plugin --profile <你的 profile> add dsh-vibe-math@<新版本>`（**给显式版本**，用 `add` 而非 `update`——本机实测 `@latest` 不升级）。
-
-### 安装/升级排查（pnpm 与版本）
-
-- **装不上（`exit 1`）**：先确认 `pnpm --version` 能跑——DSH 的安装器把安装**转交 pnpm** 且**不自带**它；缺失时插件市场里往往只有 `exit 1`、没有原因。装好 pnpm 后重试 `add`，并附 `~/.dsh/profiles/<profile>/hub.log`。
-- **装上了但是旧版**：本机实测**带 `@latest` 也不升级**（四种写法都无效），因为 profile 的 `package.json` / `pnpm-lock.yaml` 优先于 `latest` 标签。改用**显式版本**：`dsh plugin --profile <你的 profile> add dsh-vibe-math@<新版本>`；或先把 profile 依赖改成 `latest` 再 `install`。
-- **确认实际版本**：看 profile 的 `package.json`（或在该 profile 下 `pnpm list --depth 0`），别只看预设选择器里有没有 preset。
-- **升级之后**：**重启 DSH**（受管内容的替换时机见上文）。
-
----
-
-## 🧭 发货面：两个 preset id、一个安装目录（与如何加更多）
-
-> **三份清单说的是同一件事，粒度不同——这里一次写清（2026-11-17 round-3 审计）**：
-
-| 清单（真源） | 事实 |
-|---|---|
-| `installer.js` 的 `PRESETS` | **1 条**：`{ src: 'vibe-math-vmu', dst: 'vibe-math-vmu' }`——安装器只装**一个目录**（DSH ≤ 0.1.6 的目录形态就是它） |
-| `cordis.patch.yml`（`scripts/build-preset-rows.mjs` 生成，勿手改） | **2 条** preset row：`preset-vibe-math-vmu`（框架席 `vibe-math-vmu`）+ `preset-vibe-math-vmu-member`（**成员席** `vibe-math-vmu-member`）；DSH ≥ 0.1.7 走 `agentPresets` 注册 ⇒ 选择器里会出现**两个** |
-| `package.json#files` | 含 `cordis.patch.yml` 与 `vibe-math-vmu/**`；**没有**成员席的独立目录/文件——成员席复用同一个 bundle（同一份 composition 去掉 `scripts/build-preset-rows.mjs` 的 `MEMBER_DROP` 九行/六类宿主出口，并带 `packToolAllow` 限包工具） |
-
-- **为什么不一致（有意）**：成员席是**按子会话声明的 preset**（`vmu.turn.childPreset` 决定成员子代理用哪个 preset，见 `vibe-math-vmu/docs/` 的设置表），不是一份可安装目录；把它复制进 installer 会多一份会漂移的副本。**安装器只装框架席；成员席只在组合行注册，因此只在 DSH ≥ 0.1.7 可用**——DSH ≤ 0.1.6 没有组合行机制，成员席不可得，这是已知边界（不是缺陷）。
-- **机构差异用 pack 表达**：`vibe-math-vmu` 是能力面，机构/政策在 `vibe-math-vmu/packs/<id>`；换 pack，而不是复制整个 preset。
-- **要加更多 preset（自定义 / 二次开发）**：① 复制 `vibe-math-vmu/` 为新 id 的 bundle（`agent.cordis.yml` / `preset.yml` / `<id>.js` / `host-*.js` / `kernel/**` / `settings/**`）；② DSH ≥ 0.1.7：在 `cordis.patch.yml` 加一条 `preset-declaration`（照抄 `preset-vibe-math-vmu` 行，改 `id` 与插件清单）；③ DSH ≤ 0.1.6：把目录放进 `~/.dsh/.agent-presets/<id>/`；④ 重启 DSH，选择器里出现新 preset。同名 id 已被本包声明时，本包会放弃注册并打印说明（以你的声明为准）。
-- **旧 preset（v2–v5 / v5r）已下线、不随包发货**：仅作历史参考，见 [`docs/DEPRECATED-LEGACY-PRESETS.md`](docs/DEPRECATED-LEGACY-PRESETS.md)；下面「历史架构与分工」一节保留它们的架构说明。
-
-## 🧠 历史架构与分工（v2–v5，已下线）
-
-> ⚠️ **本节是历史架构说明（v2–v5，已不随包发货）**；当前发货 preset 的架构见 `vibe-math-vmu/docs/`。
+## 🧠 经典架构与分工（v2–v5）
 
 ### V2（概率驱动 · 经典）
 
@@ -263,18 +222,18 @@ dsh plugin --profile <你的 profile> add github:ChongCyrus/Vibe-Mathematics
 
 主体是 **N 个持久化常驻子代理**（continuable）：**没有中央调度，也没有领头人**——任务安排靠它们互相**留言 + 开会**自行涌现（框架只做消息总线/会议/任务板，绝不指派）；各自沉淀并**按常驻 id 归属**自己的 `Progress/Propos/Methods/Subproblems` 库，可互相阅读；验证**仅当全体常驻一致（真 或 假）**才写入 `Verified/`，否则留库附概率；上下文达阈值自动 `/compact`；**仅当全体一致认为原问题已解决**才停止（`vibe_v4_resume` 可断点续跑）。**选它**：想要完全自组织、能接受"全体一致才定论"的严格门槛。
 
-### V5（研究所体系 · 实验 · 最新）
+### V5（研究所体系 · 实验）
 
 把 v4 的常驻升级为一座**研究所**：**院士**（领头人 / 组织与协调中心：拆解、**分派**、定优先级、主持会议、督导进度）+ **常驻研究员**（有表决权，可自主雇佣/解雇自己的临时工）+ **临时工**（无表决权）；**框架仍然只做中继、任务板、会议与计数，绝不指派任务**。定论门槛为 **≥ m = min(`quorumCap`, 在册有表决权人数) 票布尔一致**（反向票阻塞、弃权不计票但计入平均概率、未达门槛留库附平均概率）；状态写在 `State/<研究所>.v5state.json`（零 token 成本）；会议与验证严格互斥。**选它**：想要"有组织的自组织"、可增减的编制与可调门槛。
 
-v5 的完整架构（成员生命周期、一轮时序、共识状态机、会议流程、调度优先级、状态折叠、提示词构成、任务板、职权矩阵）见 [`vibe-math-v5/架构图.md`](docs/DEPRECATED-LEGACY-PRESETS.md)；文字规格见 [`vibe-math-v5/实现方案.md`](docs/DEPRECATED-LEGACY-PRESETS.md)。
+v5 的完整架构（成员生命周期、一轮时序、共识状态机、会议流程、调度优先级、状态折叠、提示词构成、任务板、职权矩阵）见 [`vibe-math-v5/架构图.md`](vibe-math-v5/架构图.md)；文字规格见 [`vibe-math-v5/实现方案.md`](vibe-math-v5/实现方案.md)。
 
 ---
 
 
 ## 📁 目录结构
 
-> 只列**顶层与高价值路径**；每个文件的完整语义见各预设的 `实现方案.md`（[v2](docs/DEPRECATED-LEGACY-PRESETS.md) · [v3](docs/DEPRECATED-LEGACY-PRESETS.md) · [v4](docs/DEPRECATED-LEGACY-PRESETS.md) · [v5](docs/DEPRECATED-LEGACY-PRESETS.md)）与 [`vibe-math-v5/架构图.md`](docs/DEPRECATED-LEGACY-PRESETS.md)。
+> 只列**顶层与高价值路径**；每个文件的完整语义见各预设的 `实现方案.md`（[v2](vibe-math-v2/实现方案.md) · [v3](vibe-math-v3/实现方案.md) · [v4](vibe-math-v4/实现方案.md) · [v5](vibe-math-v5/实现方案.md)）与 [`vibe-math-v5/架构图.md`](vibe-math-v5/架构图.md)。
 
 ### v2（概率驱动 · 经典）
 
@@ -312,15 +271,15 @@ v5 的完整架构（成员生命周期、一轮时序、共识状态机、会�
    └─ State/<研究所>.v5state.json                  # ★ 权威状态（加固 JSON、串行写、读前必 load）
 ```
 
-**铁律（历史四套；当前发货 preset 见 `vibe-math-vmu/docs/`）**：v2/v3 的调度器是**唯一文件写者**（v3 另支持代理直接写 md，靠 `vibe_math_claim_write`/`vibe_math_release_write` 写锁保证同一文件同一时刻只有一个写者）；只有 `Verified/` 与标注"已验证·真/假"的卡片**绝对可信**，其余 md（含 `Methods/` 里未验证的断言）只是经验参考；v5 的权威状态只写在 `State/<研究所>.v5state.json`，上面其余文件都只是**镜像/工作区**（手工改坏不会破坏研究所），成员**只写自己的库**、入库必须写明**价值程度 / 动机用途计划 / 自己的概率估计**。启用 Lean 时另有本所 `Formal/`（工作文件 + 索引 + 形式化待办）与 `Verified/Lean/`（归档证明），以及**跨项目**的 `<VibeMath根>/Formal/{Lib,Proved}/`——详见上方「Lean 形式化验证」一节。
+**铁律（经典四套；VMU 见 `vibe-math-vmu/docs/`）**：v2/v3 的调度器是**唯一文件写者**（v3 另支持代理直接写 md，靠 `vibe_math_claim_write`/`vibe_math_release_write` 写锁保证同一文件同一时刻只有一个写者）；只有 `Verified/` 与标注"已验证·真/假"的卡片**绝对可信**，其余 md（含 `Methods/` 里未验证的断言）只是经验参考；v5 的权威状态只写在 `State/<研究所>.v5state.json`，上面其余文件都只是**镜像/工作区**（手工改坏不会破坏研究所），成员**只写自己的库**、入库必须写明**价值程度 / 动机用途计划 / 自己的概率估计**。启用 Lean 时另有本所 `Formal/`（工作文件 + 索引 + 形式化待办）与 `Verified/Lean/`（归档证明），以及**跨项目**的 `<VibeMath根>/Formal/{Lib,Proved}/`——详见上方「Lean 形式化验证」一节。
 
 ---
 
 ## ⚡ 5 分钟上手
 
-> ⚠️ 本节原文描述**历史 preset（v2–v5，已不随包发货）**；当前发货的 `vibe-math-vmu` 的对应能力与用法见 `vibe-math-vmu/docs/`。
+> 本节介绍 v2–v5 经典预设。VMU 的对应功能详见 `vibe-math-vmu/docs/`。
 
-收口时历史预设会
+第一个示例使用 v2。用自然语言提交题目，随时追问进度或调整参数。默认在结束前生成[最终论文](docs/final-paper.md)。
 
 ### 方式 A：直接对话（推荐，最省事）
 
@@ -453,7 +412,7 @@ v5 的完整架构（成员生命周期、一轮时序、共识状态机、会�
 
 **Step 6 — 收口时自动产出最终论文（默认开启）**
 
-历史预设（v2–v5）默认 `finalPaper=true`
+默认启用 `finalPaper=true`。v2 和 v3 由专职代理撰写，v4 和 v5 由团队合写和互审。产物保存在 `Paper/<id>/`，具体格式由 `paperFormat` 决定。生成 PDF 需要可用的 LaTeX 引擎。详见[最终论文设置](docs/final-paper.md)。
 
 ### 🖼️ 实际使用示例（长截图）
 
@@ -470,7 +429,7 @@ v5 的完整架构（成员生命周期、一轮时序、共识状态机、会�
 
 ## ⚙️ 参数速查表
 
-> ⚠️ 本节原文描述**历史 preset（v2–v5，已不随包发货）**；当前发货的 `vibe-math-vmu` 的对应能力与用法见 `vibe-math-vmu/docs/`。
+> 本节介绍 v2–v5 经典预设。VMU 的对应功能详见 `vibe-math-vmu/docs/`。
 
 ### 共用参数（被 ≥2 个预设接受）
 
@@ -490,7 +449,7 @@ v5 的完整架构（成员生命周期、一轮时序、共识状态机、会�
 | `promoteValueThreshold` | 0.7 | v2·v3 | Propos 中「价值/关键性」≥ 该值且未决(0,1) 的命题自动加入 qs.json |
 | `priorityAdjust` | `none` | v2·v3 | `none` / `deadend-deprioritize`（全死路降优先级）/ `survival-map`（按存活率重算） |
 | `proposPriorityAdjust` | `none` | v2·v3 | 命题优先级动态调整：`none` / `progress-graded`（按定论接近度+证明/证伪材料量重算，越接近定论越优先验证） |
-| `provider` / `model` | 空 | 历史预设 | 模型路由（空 = 继承根代理）。**各预设语义**：v2/v3 = 子代理模型（v3 的规划代理另见专属表 `plannerProvider`/`plannerModel`）；v4 = **常驻 LLM 路由**（此前声明未用，v1.4.1 真正接入）；v5 = 成员 LLM 路由（空 = 继承所办/主代理路由） |
+| `provider` / `model` | 空 | 经典预设 | 模型路由（空 = 继承根代理）。**各预设语义**：v2/v3 = 子代理模型（v3 的规划代理另见专属表 `plannerProvider`/`plannerModel`）；v4 = **常驻 LLM 路由**（此前声明未用，v1.4.1 真正接入）；v5 = 成员 LLM 路由（空 = 继承所办/主代理路由） |
 | `solverPersona` / `verifierPersona` / `explorerPersona` | 空 | v2·v3 | 注入求解器/验证器/explorer 提示词开头的人格/要求 |
 | `knowledgeContext` | 空 | v2·v3 | 共享知识/数据模型说明（空 = 内置完整版：对象/属性定义、概率语义、文件夹用途、输出完整性要求；非空 = 覆盖并注入所有子代理提示词） |
 | `solverToolAllow` / `solverToolDeny` | `[]` | v2·v3 | 求解器允许/禁止的工具 |
@@ -499,12 +458,12 @@ v5 的完整架构（成员生命周期、一轮时序、共识状态机、会�
 | `solverAllowScripts` / `verifierAllowScripts` | 空 | v2·v3 | 脚本工具开关（bash/pwsh）：同上 |
 | `solverMaxToolCalls` / `verifierMaxToolCalls` | 0 | v2·v3 | 每轮外部工具调用上限（0=不限） |
 | `reportIntervalMs` | 0 | v2·v3 | 0 = 仅事件驱动（有状态更新才写/推）；>0 = 定时自动汇报（毫秒） |
-| `mathComputation` | `auto` | 历史预设 | 数学计算工具档位：`off`（真 no-op，不探测/不执行/不进提示词）/ `auto`（探测到引擎才工作）/ `on`。详见 [`docs/math-computation.md`](docs/math-computation.md) |
-| `mathMode` | `typed+shell` | 历史预设 | **提示词策略**（插件无法强制）：`typed+shell` 允许工具不可用时用宿主 shell 兜底，但结论必须标注"未经工具归档"、只有工具路径算可复核支撑材料；`typed` 不提 shell 且禁用 `engine:'cli'` |
-| `mathEngines` | `[python, r, octave, julia, matlab, maple, wolfram, cli]` | 历史预设 | 允许的引擎及探测顺序。商业三家（matlab/maple/wolfram）只探测与许可检查、**永不安装**；去掉 `cli` 即关闭通用逃生口 |
-| `mathTimeoutMs` | `60000` | 历史预设 | 单次计算上限（毫秒，最小 1000）；超时后主动终止进程 |
-| `mathPackages` | `[]` | 历史预设 | 默认要求存在的包/工具箱；缺包只报告并给安装计划，**不自动安装** |
-| `mathInstallScope` | `user` | 历史预设 | 安装作用域；`system` 必须**每次显式指定且不被记住**（多数包管理器没有 system 模板，此时会被拒绝） |
+| `mathComputation` | `auto` | 经典预设 | 数学计算工具档位：`off`（真 no-op，不探测/不执行/不进提示词）/ `auto`（探测到引擎才工作）/ `on`。详见 [`docs/math-computation.md`](docs/math-computation.md) |
+| `mathMode` | `typed+shell` | 经典预设 | **提示词策略**（插件无法强制）：`typed+shell` 允许工具不可用时用宿主 shell 兜底，但结论必须标注"未经工具归档"、只有工具路径算可复核支撑材料；`typed` 不提 shell 且禁用 `engine:'cli'` |
+| `mathEngines` | `[python, r, octave, julia, matlab, maple, wolfram, cli]` | 经典预设 | 允许的引擎及探测顺序。商业三家（matlab/maple/wolfram）只探测与许可检查、**永不安装**；去掉 `cli` 即关闭通用逃生口 |
+| `mathTimeoutMs` | `60000` | 经典预设 | 单次计算上限（毫秒，最小 1000）；超时后主动终止进程 |
+| `mathPackages` | `[]` | 经典预设 | 默认要求存在的包/工具箱；缺包只报告并给安装计划，**不自动安装** |
+| `mathInstallScope` | `user` | 经典预设 | 安装作用域；`system` 必须**每次显式指定且不被记住**（多数包管理器没有 system 模板，此时会被拒绝） |
 | `tickIntervalMs` | 2000 | v2·v3 | 调度器心跳间隔（毫秒） |
 | `activityLogCap` | 100 | v2·v3 | 活动日志保留条数（report 最多显示 30 条） |
 | `maxExplorerRetries` | 3 | v2·v3 | explorer 拆方向失败的重派生上限 |
@@ -516,19 +475,19 @@ v5 的完整架构（成员生命周期、一轮时序、共识状态机、会�
 | `compactAfterRounds` | 8 | v4·v5 | 每累计 N 轮（未压缩）触发状态保存；v5 仅宿主真实压缩成功才重置计数，失败至少间隔 N 个完成回合重试 |
 | `meetingKeepEvery` | 5 | v4·v5 | 每积累 N 个新产物自动触发一次同步会议 |
 | `toolAllow` / `toolDeny` | `[]` | v4·v5 | **常驻/常驻员工工具权限**（经 `startContinuable` 的 `toolFilter` 做作用域 `tools.restrict()`；空 = 继承全部工具；⚠️ 空 `allow:[]` 会拒绝一切工具）；v5 的临时工另有专属 `tempToolAllow`/`tempToolDeny` |
-| `formalVerify` | `'off'` | 历史预设 | **Lean 形式化验证开关**：`'off'` 不额外要求（默认）｜`'encourage'` 鼓励（验证时按实现难度自行决定是否形式化）｜`'require'` 强制（真/假结论必须先有「Lean 通过」或显式阻塞记录，否则记为未定论并进入形式化待办）。非法值一律回退 `'off'` |
-| `leanCommand` | `'lean'` | 历史预设 | 要执行的 Lean 可执行文件（例：`'lake'`） |
-| `leanArgs` | `[]` | 历史预设 | 插在文件名之前的附加参数（例：`['env','lean']` 配合 `leanCommand='lake'`） |
-| `leanTimeoutMs` | `120000` | 历史预设 | 单次 Lean 运行的上限（毫秒）（异步作业同样用它作单次预算） |
-| `leanAsync` | `true` | 历史预设 | Lean 编译模式：`true`（默认）= 后台队列，`lean_run` / `lean_archive{run:true}` 入队即返回 `async.jobId`，成员不阻塞；`false` = 同步 await（旧语义逐字保留） |
-| `leanJobsMaxParallel` | `1` | 历史预设 | 后台编译并发上限（默认 1 = 串行；调大即并行） |
-| `leanInitiative` | `'normal'` | 历史预设 | **日常形式化主动性**：`off` / `normal`（默认，顺手形式化）/ `eager`（更主动）。与 `formalVerify`（验证时的要求强度）**是两件事** |
-| `leanSearchPaths` | `[]` | 历史预设 | 额外 Lean 搜索根（先注入它们、再注入自动的 `<VibeMath 根>`；`leanArgs` 里已有 `-R`/`--root` 时不注入） |
-| `finalPaper` | `true` | 历史预设 | **最终论文**：收口时自动撰写（`false` 只关自动触发，手动命令仍可用）。完整契约见 `docs/final-paper.md` |
-| `paperFormat` | `both` | 历史预设 | 论文产出格式：`both`（md+tex）/ `md`（跳过编译，且不报"缺 tex"）/ `tex` |
-| `paperLanguage` | `zh` | 历史预设 | 论文语言：`zh`（ctexart，引擎优先 xelatex）/ `en`（article，pdflatex 优先） |
-| `paperCompilePdf` | `true` | 历史预设 | 检测到 LaTeX 时编译 `paper.pdf`；无引擎或编译失败则保留 tex+md 并记日志告警 |
-| `paperLatexCommand` | `''` | 历史预设 | 指定 LaTeX 引擎可执行文件（空 = 按语言自动探测 xelatex→latexmk→pdflatex→lualatex→tectonic） |
+| `formalVerify` | `'off'` | 经典预设 | **Lean 形式化验证开关**：`'off'` 不额外要求（默认）｜`'encourage'` 鼓励（验证时按实现难度自行决定是否形式化）｜`'require'` 强制（真/假结论必须先有「Lean 通过」或显式阻塞记录，否则记为未定论并进入形式化待办）。非法值一律回退 `'off'` |
+| `leanCommand` | `'lean'` | 经典预设 | 要执行的 Lean 可执行文件（例：`'lake'`） |
+| `leanArgs` | `[]` | 经典预设 | 插在文件名之前的附加参数（例：`['env','lean']` 配合 `leanCommand='lake'`） |
+| `leanTimeoutMs` | `120000` | 经典预设 | 单次 Lean 运行的上限（毫秒）（异步作业同样用它作单次预算） |
+| `leanAsync` | `true` | 经典预设 | Lean 编译模式：`true`（默认）= 后台队列，`lean_run` / `lean_archive{run:true}` 入队即返回 `async.jobId`，成员不阻塞；`false` = 同步 await（旧语义逐字保留） |
+| `leanJobsMaxParallel` | `1` | 经典预设 | 后台编译并发上限（默认 1 = 串行；调大即并行） |
+| `leanInitiative` | `'normal'` | 经典预设 | **日常形式化主动性**：`off` / `normal`（默认，顺手形式化）/ `eager`（更主动）。与 `formalVerify`（验证时的要求强度）**是两件事** |
+| `leanSearchPaths` | `[]` | 经典预设 | 额外 Lean 搜索根（先注入它们、再注入自动的 `<VibeMath 根>`；`leanArgs` 里已有 `-R`/`--root` 时不注入） |
+| `finalPaper` | `true` | 经典预设 | **最终论文**：收口时自动撰写（`false` 只关自动触发，手动命令仍可用）。完整契约见 `docs/final-paper.md` |
+| `paperFormat` | `both` | 经典预设 | 论文产出格式：`both`（md+tex）/ `md`（跳过编译，且不报"缺 tex"）/ `tex` |
+| `paperLanguage` | `zh` | 经典预设 | 论文语言：`zh`（ctexart，引擎优先 xelatex）/ `en`（article，pdflatex 优先） |
+| `paperCompilePdf` | `true` | 经典预设 | 检测到 LaTeX 时编译 `paper.pdf`；无引擎或编译失败则保留 tex+md 并记日志告警 |
+| `paperLatexCommand` | `''` | 经典预设 | 指定 LaTeX 引擎可执行文件（空 = 按语言自动探测 xelatex→latexmk→pdflatex→lualatex→tectonic） |
 | `paperEditor` | v4 `office`；v5 `academician` | v4·v5 | 定稿代表。v4：`office`（会话根/人类侧，默认）或 `resident:<id>`（该 resident 已离职则降级 office 并在 meta/log 记明）；v5：`academician`（默认，无人值守也能完成）或 `office`（仅手动 `/v5 paper editor=office`，须先与全所交流 + 开会） |
 
 > **归档即证据**：每次计算写 `Computation/<id>/`（回执含 `scriptPath`+`scriptHash`）；脚本改后必须用 `mode:'file'` 重跑取新回执（`scriptChanged`/`scriptChangedDuringRun` 会告警，旧回执不代表改后代码）；归档只追加不覆盖。详见 [`docs/math-computation.md`](docs/math-computation.md) §4.1。
@@ -544,7 +503,7 @@ v2 **没有专属参数**：它的完整参数集就是上表「适用」列含 
 
 #### 最终论文（final paper）
 
-历史预设（v2–v5）都**默认开启**：收口判定命中后、**在 run 被标记完成之前**进入 paper 阶段。v2 由一名专职「论文撰写」子代理把已定论证据整理成 `Paper/<id>/{paper.md,paper.tex,paper.meta.json,paper.log.md,paper.lock.json}`（检测到引擎时才有 `paper.pdf`）。手动：`/vibe paper [lang=zh|en] [format=both|md|tex] [force]`。PDF 需要宿主上有 LaTeX 引擎（中文优先 `xelatex`）；没有引擎或编译失败时 tex+md 照常交付，只记日志告警——不阻塞定稿、不覆盖已有 pdf。完整契约见 `docs/final-paper.md`。
+经典预设（v2–v5）都**默认开启**：收口判定命中后、**在 run 被标记完成之前**进入 paper 阶段。v2 由一名专职「论文撰写」子代理把已定论证据整理成 `Paper/<id>/{paper.md,paper.tex,paper.meta.json,paper.log.md,paper.lock.json}`（检测到引擎时才有 `paper.pdf`）。手动：`/vibe paper [lang=zh|en] [format=both|md|tex] [force]`。PDF 需要宿主上有 LaTeX 引擎（中文优先 `xelatex`）；没有引擎或编译失败时 tex+md 照常交付，只记日志告警——不阻塞定稿、不覆盖已有 pdf。完整契约见 `docs/final-paper.md`。
 
 ### v3（论文式 md + 规划代理 + 方法库）专属参数
 
@@ -614,7 +573,7 @@ v3 与 v2 同一开关、同一时序（严格收口；**在调度器停止之�
 
 ## 📝 断点续跑 & 人工干预（两大硬性需求）
 
-> ⚠️ 本节原文描述**历史 preset（v2–v5，已不随包发货）**；当前发货的 `vibe-math-vmu` 的对应能力与用法见 `vibe-math-vmu/docs/`。
+> 本节介绍 v2–v5 经典预设。VMU 的对应功能详见 `vibe-math-vmu/docs/`。
 
 - **断点续跑**：所有状态落盘（v2：`VibeMath_State/*.json`；v3：`State/*.json`；**v5：研究所目录下的加固 JSON `State/<研究所>.v5state.json`**），每个子代理都是 DSH 的 **continuable 持久会话**（对话由 DSH 自动保存）。重启后新开会话 → `vibe_math_resume` / `vibe_v4_resume` / `vibe_v5_resume` 即可续跑。v2/v3 额外用**进程纪元**区分"同进程暂停→恢复"（保留存活子代理继续）与"跨进程重启"（清理陈旧任务）。**v3 的 md 知识库本身就是叙事断点**——代理 resume 时从研究日志/问题卡/命题卡尾部续写；**v5 由状态文件承担**——恢复就是"读之前先 load"，跨进程与同进程走同一条代码路径，成员会话重建时会以"读回你自己的 Progress/"重新种化（而不是让它们从头再来）。
 - **中途人工干预**：`manual` 模式在关键节点挂起决策（v2：explorer/solver 派发、验证裁决；v3：**计划审批门**（规划代理产出计划后等你 approve/reject）、验证裁决门、**方法晋升门**（项目方法 → 全局库））；可随时 `set_mode auto` 切回自动（自动放行所有挂起决策）；可对任意子代理 `message_agent` / `interrupt_agent`。**v4/v5 天然可干预**：随时给成员留言（`vibe_v5_message`）、召集会议、暂停全所、增删编制——成员下一轮就会看到。
@@ -624,21 +583,21 @@ v3 与 v2 同一开关、同一时序（严格收口；**在调度器停止之�
 
 ## 📚 规格文档
 
-- **v2（概率驱动）**：[`vibe-math-v2/实现方案.md`](docs/DEPRECATED-LEGACY-PRESETS.md)
-- **v3（论文式 md + 规划代理 + 方法库）**：[`vibe-math-v3/实现方案.md`](docs/DEPRECATED-LEGACY-PRESETS.md)
-- **v4（常驻自组织）**：[`vibe-math-v4/实现方案.md`](docs/DEPRECATED-LEGACY-PRESETS.md)
-- **v5（研究所体系）**：[`vibe-math-v5/实现方案.md`](docs/DEPRECATED-LEGACY-PRESETS.md)（文字规格）· [`vibe-math-v5/架构图.md`](docs/DEPRECATED-LEGACY-PRESETS.md)（全套架构图）
+- **v2（概率驱动）**：[`vibe-math-v2/实现方案.md`](vibe-math-v2/实现方案.md)
+- **v3（论文式 md + 规划代理 + 方法库）**：[`vibe-math-v3/实现方案.md`](vibe-math-v3/实现方案.md)
+- **v4（常驻自组织）**：[`vibe-math-v4/实现方案.md`](vibe-math-v4/实现方案.md)
+- **v5（研究所体系）**：[`vibe-math-v5/实现方案.md`](vibe-math-v5/实现方案.md)（文字规格）· [`vibe-math-v5/架构图.md`](vibe-math-v5/架构图.md)（全套架构图）
 - **v5 提示词与交互语料**：[`prompt-corpus-v5/prompt-corpus-v5.md`](prompt-corpus-v5/prompt-corpus-v5.md)（框架真正发出的每一条提示词原文，可直接人工复核身份/编制/交互署名是否正确）
-- **历史四套 Lean 提示词语料**：[`prompt-corpus-v2/formal-verify-v2.md`](prompt-corpus-v2/formal-verify-v2.md) · [`prompt-corpus-v3/formal-verify-v3.md`](prompt-corpus-v3/formal-verify-v3.md) · [`prompt-corpus-v4/formal-verify-v4.md`](prompt-corpus-v4/formal-verify-v4.md)（各自覆盖 off / encourage / **require** / 忠实性分支 / 工作轮 / 回执契约；工作区归一化为 `<WS>`、VibeMath 根为 `<VIBEMATH>`）
-- **历史预设的 persona 原文**：[`prompt-corpus-persona/persona-corpus.md`](prompt-corpus-persona/persona-corpus.md)（主代理实际收到的提示词：有哪些工具、哪些参数、哪些斜杠子命令；由 `audit-persona-surface.test.mjs` 生成，随包发布）
-- **Lean 形式化验证（历史四架构共用契约；`vibe-math-vmu` 的形式化面见该 preset 的 `09-math-formalization.md`）**：[`docs/formal-verification.md`](docs/formal-verification.md)
-- **最终论文（历史四架构共用契约）**：[`docs/final-paper.md`](docs/final-paper.md)（五个参数与 v4/v5 的 `paperEditor`、收口顺序"先论文后完成"、`Paper/<id>/` 产物与 9 节骨架、LaTeX 检测顺序与"先修复后降级"、v4/v5 团队合写流程与 v5 所办咨询规则）
-- **测试耗时基线与并行跑法**：[`docs/test-timing.md`](docs/test-timing.md)（`node tests/run-tests.mjs` 并行跑**全部套件 + 全部探针**：`TOTAL 895`（809 套件 + 86 探针/变体，**作业计数**（job count），不是文件计数）；**这些数字必须派生**：`node tests/run-tests.mjs --counts` 是权威来源（**作业计数**，不是文件计数），并由 [`tests/audit-readme-counts.mjs`](tests/audit-readme-counts.mjs) 校验本页与另两份文档；随包发布的是 `files[]` 里的 491 个 `tests/*.mjs`（378 个套件 + 113 个探针/脚本）（文件计数），其余仅开发检出可见，清单见该文档 §1.1；每个 runner 都会打印耗时/加速比供下次选策略）
+- **经典四套 Lean 提示词语料**：[`prompt-corpus-v2/formal-verify-v2.md`](prompt-corpus-v2/formal-verify-v2.md) · [`prompt-corpus-v3/formal-verify-v3.md`](prompt-corpus-v3/formal-verify-v3.md) · [`prompt-corpus-v4/formal-verify-v4.md`](prompt-corpus-v4/formal-verify-v4.md)（各自覆盖 off / encourage / **require** / 忠实性分支 / 工作轮 / 回执契约；工作区归一化为 `<WS>`、VibeMath 根为 `<VIBEMATH>`）
+- **经典预设的 persona 原文**：[`prompt-corpus-persona/persona-corpus.md`](prompt-corpus-persona/persona-corpus.md)（主代理实际收到的提示词：有哪些工具、哪些参数、哪些斜杠子命令；由 `audit-persona-surface.test.mjs` 生成，随包发布）
+- **Lean 形式化验证（经典四架构共用契约；`vibe-math-vmu` 的形式化面见该 preset 的 `09-math-formalization.md`）**：[`docs/formal-verification.md`](docs/formal-verification.md)
+- **最终论文（经典四架构共用契约）**：[`docs/final-paper.md`](docs/final-paper.md)（五个参数与 v4/v5 的 `paperEditor`、收口顺序"先论文后完成"、`Paper/<id>/` 产物与 9 节骨架、LaTeX 检测顺序与"先修复后降级"、v4/v5 团队合写流程与 v5 所办咨询规则）
+- **测试耗时基线与并行跑法**：[`docs/test-timing.md`](docs/test-timing.md)（`node tests/run-tests.mjs` 并行跑**全部套件 + 全部探针**：`TOTAL 896`（810 套件 + 86 探针/变体，**作业计数**（job count），不是文件计数）；**这些数字必须派生**：`node tests/run-tests.mjs --counts` 是权威来源（**作业计数**，不是文件计数），并由 [`tests/audit-readme-counts.mjs`](tests/audit-readme-counts.mjs) 校验本页与另两份文档；随包发布的是 `files[]` 里的 492 个 `tests/*.mjs`（379 个套件 + 113 个探针/脚本）（文件计数），其余仅开发检出可见，清单见该文档 §1.1；每个 runner 都会打印耗时/加速比供下次选策略）
 - **CI 绿 ≠ 可发布**：GitHub `gate` 只证明另一台干净机器上 `static` 门禁 + 分片套件能绿（本地 `--counts` 当前是 890 作业 = 804 套件 + 86 探针（数字由 runner 派生，会随测试增减）；CI 分片口径 **gated 877** = 890 − 13 条排除）；可发布仍由本地 `release-ready.mjs` + 真机前置决定，见 [`docs/acceptance/ci-gate.md`](docs/acceptance/ci-gate.md)。
 - **静态提示词面一致性（persona ↔ 工具注册表 ↔ 斜杠命令 hint/usage）**：[`audit-persona-surface.test.mjs`](tests/audit-persona-surface.test.mjs)（260 条断言，并生成 [`prompt-corpus-persona/persona-corpus.md`](prompt-corpus-persona/persona-corpus.md) 供人工复核）+ [`audit-persona-sensitivity.mjs`](tests/audit-persona-sensitivity.mjs)（16 条灵敏度探针）——守"注册的工具必须在 persona 里出现 / persona 里的名字必须真的注册 / `prefix` 与 `text` 两块逐行一致 / hint、usage、实际分支三处必须一致"
 - **全面检查必查清单**：[`AUDIT-CHECKLIST.md`](docs/AUDIT-CHECKLIST.md)（本仓库的强制审计流程；§1.9 专门查"工具参数 schema 收不收得下"）
-- **提示词/交互不变式（历史四套语料一起，可一键复核）**：[`audit-prompt-invariants.mjs`](tests/audit-prompt-invariants.mjs)（157 条断言）——把"历史上真实发生过的提示词/工具面缺陷类别"逐条编码成静态不变式（缩写工具名、把忠实性缺陷投成 0、`defect` 只写在提示词里没实现、回执契约缺 `defect`、无 note 放行、字段名错、`off` 档回执仍能写状态、语料不确定、探针缺失、**工具的封闭 schema 收不下它自己文档里的参数**、**schema 声明了参数层却静默丢弃的键**）。加 `--self-probe` 会在内存里注入这些缺陷形状，要求对应不变式**变红**、未变异的对照跑**仍为绿**（5/5）；脚本自身另带 X5–X8b 六条自检（注释扫描器必须认正则字面量——包括 `return /…/ ` 这种**关键字后面**的正则——字符串里的 `//` 必须保留、抹注释不改变行结构，以及"四套源码抹掉注释后仍必须能被 `node --check` 解析"这条解析级判据）
-- **规格 ↔ 代码可追溯（历史四套一起）**：[`audit-spec-traceability.mjs`](tests/audit-spec-traceability.mjs)（94 条断言）——`实现方案.md`/README 里承诺的工具必须真的注册；四个 Lean 参数必须同时被文档与代码接受
+- **提示词/交互不变式（经典四套语料一起，可一键复核）**：[`audit-prompt-invariants.mjs`](tests/audit-prompt-invariants.mjs)（157 条断言）——把"历史上真实发生过的提示词/工具面缺陷类别"逐条编码成静态不变式（缩写工具名、把忠实性缺陷投成 0、`defect` 只写在提示词里没实现、回执契约缺 `defect`、无 note 放行、字段名错、`off` 档回执仍能写状态、语料不确定、探针缺失、**工具的封闭 schema 收不下它自己文档里的参数**、**schema 声明了参数层却静默丢弃的键**）。加 `--self-probe` 会在内存里注入这些缺陷形状，要求对应不变式**变红**、未变异的对照跑**仍为绿**（5/5）；脚本自身另带 X5–X8b 六条自检（注释扫描器必须认正则字面量——包括 `return /…/ ` 这种**关键字后面**的正则——字符串里的 `//` 必须保留、抹注释不改变行结构，以及"四套源码抹掉注释后仍必须能被 `node --check` 解析"这条解析级判据）
+- **规格 ↔ 代码可追溯（经典四套一起）**：[`audit-spec-traceability.mjs`](tests/audit-spec-traceability.mjs)（94 条断言）——`实现方案.md`/README 里承诺的工具必须真的注册；四个 Lean 参数必须同时被文档与代码接受
 - **v5 静态完整性**：[`audit-v5-integrity.mjs`](tests/legacy/audit-v5-integrity.mjs)（≈0.5 s）——调用了但未定义的函数、未声明的 `params.*` 读取、会话 API 上不存在的方法、文档化但从未抛出的错误码、遗留开发标记，外加**扫描器解析级自检**（它先把注释/字符串/正则抹掉再扫描，自检保证"抹除后的源码仍能被 `node --check` 解析"——2.3.5 修掉的正是这个扫描器读错 30 行的盲区）；配套 [`audit-v5-sensitivity.mjs`](tests/legacy/audit-v5-sensitivity.mjs)（39 条探针，全红才算通过）
 
 ---
@@ -646,9 +605,7 @@ v3 与 v2 同一开关、同一时序（严格收口；**在调度器停止之�
 ## ⚠️ 已知边界（有意简化）
 
 **v2**：
-- **（DSH ≤ 0.1.6 的目录形式）** 安装器带**版本化自动更新**：每次 DSH 启动时对比包版本与 `<presetRoot>/.vibe-math-installed.json` 记录——**版本一变（或无记录的老安装首次运行）就整体替换受管文件，不看它是否被改过**；被替换的手改原文先备份到 `<presetRoot>/.vibe-math-backup/<旧版本>/<preset>/` 并在日志里列出。同一个版本内**不重写任何文件**（重启 DSH 不会改写 preset、也不会扰动它按 mtime 记的生成代际），缺失文件随时补回。想强制全量重装：删除受管 preset 目录后重启 DSH（当前发货面只有一个 `vibe-math-vmu`）。
-  在 DSH ≥ 0.1.7 上安装器**不写这些目录**（预设由上文「安装」里的组合行提供），启动时只会提示旧副本可安全删除。
-- **在 DSH ≤ 0.1.6 上，这些受管 preset 目录由安装器负责**：删掉其中任一文件或整个目录，只会在下次启动 DSH 时被补回（这正是上面"强制全量重装"可行的原因）。DSH ≤ 0.1.6 的目录形态只装**框架 preset**（成员席是 composition-row only，不提供目录形态；旧 v2–v5 目录不随包）；在 DSH ≥ 0.1.7 上它们不再被读取、也不再被写入，直接删掉即可；想彻底不要本包的预设，就卸载本包（`dsh plugin --profile <你的 profile> remove dsh-vibe-math`）。
+- DSH ≤ 0.1.6 在包版本变化时更新五个预设目录中的受管文件。升级前请备份手动改动。安装器将被替换的自定义文件备份至 `<presetRoot>/.vibe-math-backup/<旧版本>/<preset>/`，并在启动时补齐缺失文件。DSH ≥ 0.1.7 使用组合声明。
 - `flat` 裁决在辩论不一致时取各验证者概率的**等权平均**（不再直接判 `0.5`；早期把高置信分歧 0.9 vs 1 误判为 0.5 的问题已在 v2/v3 修复）；`forced` 按历史准确率+严谨性加权，且准确率只在对象此后获得布尔裁决时计分。
 - `never` 优先级的问题/命题**永不调度**，且不阻塞严格终止（视为主动弃权）。
 - 受管 preset 文件互相独立、可共存；同一会话同时只能选一个 preset。
@@ -686,4 +643,4 @@ v3 与 v2 同一开关、同一时序（严格收口；**在调度器停止之�
 
 ## 📄 License
 
-MIT
+MIT。原作版权 © 2026 ChongCyrus。许可全文见 `LICENSE`。

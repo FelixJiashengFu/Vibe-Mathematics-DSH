@@ -1,5 +1,7 @@
 # dsh-vibe-math — release history (English index)
 
+> Version 2.9.0 starts the independent [Vibe-Mathematics-DSH](https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH) release line. Earlier entries document [ChongCyrus/Vibe-Mathematics](https://github.com/ChongCyrus/Vibe-Mathematics).
+
 English index of the release history, one line per version. **Release notes before 2.7.0 exist in Chinese
 only**; from 2.7.0 onward every release ships a bilingual pair (`RELEASE-NOTES-<version>.md` in Chinese and
 `RELEASE-NOTES-<version>.en.md` in English). The structure of those notes is defined by
@@ -8,6 +10,7 @@ Chinese counterpart of this index is [`README.md`](./README.md) (中文索引).
 
 | Version | Key change | Notes |
 |---|---|---|
+| 2.9.0 | Independent DSH build. Adds 0.3.0-rc.1 and rc.2 support and combines the four v2.8.5 presets with the VMU framework and member seats. | [English](./RELEASE-NOTES-2.9.0.en.md) · [中文](./RELEASE-NOTES-2.9.0.md) |
 | 2.8.5 | Patch: the Lean formalization path **works again** (the search-root flag now uses Lean 4's `-R`; previously the compiler failed at argument parsing ⇒ a real-host run compiles, archives into `Verified/Lean/`, and another member reuses it); TeX engines that are installed but not on PATH are now found **within bounds** (documented locations only, no full-disk scan, no automatic install, `triedPaths` named); the prompts no longer demand impossible actions; v5 gains a **cooperation / management / work-experience feedback library** (`self`/`team` self-adjust, `interpersonal` needs an assessment plus a written-back verification; switch `feedback`); the install/upgrade docs state the `pnpm` prerequisite and an **explicit version**. | [中文](./RELEASE-NOTES-2.8.5.md) · [English](./RELEASE-NOTES-2.8.5.en.md) |
 | 2.8.4 | Patch: v5's **meeting watchdog** no longer abandons a meeting while an ASKED member is still in flight (exempt within the soft bound; the 3× hard bound still closes it), so ordinary speeches return to the ordinary sections and "late notes" become an insurance policy again — before the fix one real run showed **1067** late notes and **863** refused finalisations. | [中文](./RELEASE-NOTES-2.8.4.md) · [English](./RELEASE-NOTES-2.8.4.en.md) |
 | 2.8.3 | Patch: a speech arriving **after the meeting closed** is no longer dropped silently (it becomes a named "late note" in the minutes, which stay append-only); an office finalisation refused after a `force` restart now **explains why** (`restarted: true` + `forceReason`, stating that the counters restarted with the new paper and that a fresh consultation is required); the docs now state "`force` = a new paper". | [中文](./RELEASE-NOTES-2.8.3.md) · [English](./RELEASE-NOTES-2.8.3.en.md) |

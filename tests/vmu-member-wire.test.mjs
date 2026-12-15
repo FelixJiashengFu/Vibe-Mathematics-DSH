@@ -65,6 +65,8 @@ const scopeOf = (n) => (Object.prototype.hasOwnProperty.call(TOOL_SCOPES, n) ? T
   const nextRow = yaml.indexOf('\n      - id:', memberStart)
   const memberBlock = yaml.slice(memberStart, nextRow === -1 ? undefined : nextRow)
   const m = memberBlock.match(/packToolAllow:\n((?:\s+- [^\n]+\n)+)/)
+  ok(/- id: vibe-math-vmu\n {12}name: [^\n]+\n {12}config:\n {14}packToolAllow:/.test(memberBlock),
+    'the member allow-list reaches the plugin config inside the composition')
   ok(m !== null, '★ the member row carries a DERIVED packToolAllow list')
   const derived = m ? m[1].split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.replace(/^- /, '')) : []
   ok(MEMBER_SAFE_TOOLS.length > 0 && derived.length > 0 && derived.length === MEMBER_SAFE_TOOLS.length, 'the row lists exactly the declaration (non-vacuous)', [derived.length, MEMBER_SAFE_TOOLS.length])

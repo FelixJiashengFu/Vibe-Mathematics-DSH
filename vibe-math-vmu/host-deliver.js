@@ -141,6 +141,15 @@ export function createTurnDeliver({ ctx, config = {}, settings = {}, deliverViaS
           if (Array.isArray(names) && names.length > 0 && typeof names[0] === 'string') configuredProvider = names[0]
         } catch { configuredProvider = null }
       }
+      // DSH 0.3 exposes provider lookup, no enumeration. Probe the built-in backends
+      // only when no route was configured. A fork cannot mount an independent preset.
+      if (!configuredProvider && subs && typeof subs.startActivation === 'function' && typeof subs.getProvider === 'function') {
+        for (const name of configuredPreset ? ['spawn'] : ['spawn', 'fork']) {
+          try {
+            if (subs.getProvider(name)) { configuredProvider = name; break }
+          } catch { /* an unavailable backend is not a selected provider */ }
+        }
+      }
       // ★★★★★★★ PHASE 6: THE REFUSAL BELOW USED TO LIE. It said "the host exposes no subagents service" - which on
       // DSH 0.2.1-rc.2 is FALSE: the service is there (measured through the host's own catalog: startActivation,
       // waitForChildren, sendMessage, interrupt, listChildren, list, ...). What changed is the START verb: `start` and
@@ -203,14 +212,10 @@ export function createTurnDeliver({ ctx, config = {}, settings = {}, deliverViaS
             } catch { /* outside an initiator boundary: keep the list fallback below */ }
           }
           if (!parent && typeof agents.list === 'function') {
-            // ★★★ ROUND 70: list() RETURNS IDS, NOT AGENTS. The host's own declaration reads list(): string[], and the
-            // one-shot request's parent is typed Agent - an object carrying options and session.header. Taking the
-            // first list entry directly therefore passed a STRING where an Agent was required, and the host's
-            // delegationDepthOf read gent.options off it: exactly the "Cannot read properties of null (reading
-            // 'options')" seen on a real machine. The id must be RESOLVED through get() before it can be a parent.
+            // DSH 0.2 lists ids. DSH 0.3 lists the live Agent objects themselves.
             const all = agents.list()
             if (Array.isArray(all) && all.length === 1) {
-              const resolved = agents.get(String(all[0]))
+              const resolved = typeof all[0] === 'string' ? agents.get(all[0]) : all[0]
               // only an object with the fields the host reads is accepted; anything else stays null and is refused by name
               parentKind = resolved === undefined || resolved === null ? 'get-returned-nothing' : (typeof resolved === 'object' ? (resolved.options ? 'agent' : 'object-without-options') : typeof resolved)
               if (resolved && typeof resolved === 'object' && resolved.options && resolved.session) parent = resolved

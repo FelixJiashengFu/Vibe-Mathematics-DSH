@@ -186,6 +186,11 @@ export function apply(ctx) {
   // was only safe while calls could not overlap, and serialising cost cross-session parallelism.)
   let mathToolFace = null
   const subagents = ctx.subagents
+  // Directory installs on 0.1.x have no package-level modules.
+  const modern = typeof subagents.startActivation === 'function'
+    ? import('../classic-activation.js').then(({ bindClassicHost }) => bindClassicHost(ctx, 'vibe-math-v4'))
+    : undefined
+  const startChild = spec => modern ? modern.then(activate => activate(spec)) : subagents.startContinuable(spec)
   const agents = ctx.agents
   const fs = ctx.fs
   const tools = ctx.tools
@@ -425,7 +430,15 @@ export function apply(ctx) {
     // verify watchdog fires INSTANTLY (abandoning all consensus) and A-fill's idle window would never
     // elapse (waking everyone every pass). Guard every duration read with this.
     function recoverStallMs(){ return posMs(params.activityTimeoutMs,120000) * 2 }
-    function pickProvider(){ try { const n=subagents.list?subagents.list():[]; if(n.indexOf('spawn')!==-1) return 'spawn'; if(n.indexOf('fork')!==-1) return 'fork' } catch(e){} return 'spawn' }
+    function pickProvider(){
+      try {
+        const names = typeof subagents.list === 'function' ? subagents.list()
+          : ['spawn', 'fork'].filter(name => subagents.getProvider?.(name))
+        if (names.includes('spawn')) return 'spawn'
+        if (names.includes('fork')) return 'fork'
+      } catch (e) { /* older hosts may not publish a provider registry */ }
+      return 'spawn'
+    }
     // Per-resident model/provider inheritance: when params.provider / params.model are set,
     // the resident uses that exact route; when left '' the resident inherits the parent's
     // (main assistant) route — the documented DSH default (resolveChildAgentOptions merges
@@ -2731,7 +2744,7 @@ async function writeCurrentProject(){ try { const ok=await writeTextAbs(vibeRoot
     // spawning WITHOUT one (that would grant exactly what the operator denied).
     async function startWithToolFilter(toolFilter, makeSpec){
       try {
-        return await subagents.startContinuable(makeSpec(toolFilter))
+        return await startChild(makeSpec(toolFilter))
       } catch(e){
         const message = String((e && e.message) || e)
         const retry = sanitizeToolFilter(toolFilter, registeredToolsFromError(message))
@@ -2742,7 +2755,7 @@ async function writeCurrentProject(){ try { const ok=await writeTextAbs(vibeRoot
         if(JSON.stringify(retry) === JSON.stringify(toolFilter)) throw e
         console.error('vibe-math-v4: 工具过滤里有本宿主未注册的名字，已只保留已注册的名字重试。dropped=' + JSON.stringify(toolFilter) + ' kept=' + JSON.stringify(retry))
         // a FRESH spec (and a fresh timeout signal) for the retry
-        return await subagents.startContinuable(makeSpec(retry))
+        return await startChild(makeSpec(retry))
       }
     }
 
@@ -4485,6 +4498,7 @@ frozenParticipants: (activeRosterSnapshot()||{}).rosterSnapshot||null,   // depr
       // release only delays collection rather than leaking the Agent.
       .finally(()=>{ if(s.forgetAgent) s.forgetAgent(info.id) })
   })
+  if (modern) return modern.then(() => undefined)
 }
 
 // ---- test seam: pure, stateless helpers --------------------------------

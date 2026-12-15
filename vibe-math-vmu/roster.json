@@ -290,6 +290,59 @@
         "tools/mathjobs.js",
         "tools/panel.js"
       ]
+    },
+    {
+      "id": "vibe-math-v2",
+      "src": "vibe-math-v2",
+      "dst": "vibe-math-v2",
+      "files": [
+        "实现方案.md",
+        "agent.cordis.yml",
+        "preset.yml",
+        "vibe-math-v2.js",
+        "math-computation.js",
+        "math-engines.js"
+      ]
+    },
+    {
+      "id": "vibe-math-v3",
+      "src": "vibe-math-v3",
+      "dst": "vibe-math-v3",
+      "files": [
+        "实现方案.md",
+        "agent.cordis.yml",
+        "preset.yml",
+        "vibe-math-v3.js",
+        "math-computation.js",
+        "math-engines.js"
+      ]
+    },
+    {
+      "id": "vibe-math-v4",
+      "src": "vibe-math-v4",
+      "dst": "vibe-math-v4",
+      "files": [
+        "实现方案.md",
+        "agent.cordis.yml",
+        "preset.yml",
+        "vibe-math-v4.js",
+        "math-computation.js",
+        "math-engines.js"
+      ]
+    },
+    {
+      "id": "vibe-math-v5",
+      "src": "vibe-math-v5",
+      "dst": "vibe-math-v5",
+      "files": [
+        "架构图.md",
+        "实现方案.md",
+        "agent.cordis.yml",
+        "preset.yml",
+        "vibe-math-v5.js",
+        "math-computation.js",
+        "math-engines.js"
+      ]
     }
   ]
 }

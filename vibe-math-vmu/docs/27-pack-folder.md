@@ -221,6 +221,10 @@ node scripts/preflight.mjs && node scripts/regen-all.mjs --check
 | preset | src → dst | 托管文件数 | `.js` | `.json` | `.md` | `.yml` | 其他 |
 |---|---|---|---|---|---|---|---|
 | `vibe-math-vmu` | `vibe-math-vmu` → `vibe-math-vmu` | **282** | 240 | 8 | 32 | 2 | 0 |
+| `vibe-math-v2` | `vibe-math-v2` → `vibe-math-v2` | **6** | 3 | 0 | 1 | 2 | 0 |
+| `vibe-math-v3` | `vibe-math-v3` → `vibe-math-v3` | **6** | 3 | 0 | 1 | 2 | 0 |
+| `vibe-math-v4` | `vibe-math-v4` → `vibe-math-v4` | **6** | 3 | 0 | 1 | 2 | 0 |
+| `vibe-math-v5` | `vibe-math-v5` → `vibe-math-v5` | **7** | 3 | 0 | 2 | 2 | 0 |
 
 #### `vibe-math-vmu` 文件清单（按目录分组，组内按名排序 ✓）
 
@@ -249,6 +253,30 @@ node scripts/preflight.mjs && node scripts/regen-all.mjs --check
 | `packs/v5r/settings/` | `declarations.js`、`defaults.js`、`defaults.json` |
 | `settings/` | `env-needs.js`、`planned.js`、`schema.js` |
 | `tools/` | `activity.js`、`admission.js`、`arbitration.js`、`audit.js`、`auditchain.js`、`bidding.js`、`board.js`、`bridge.js`、`budget.js`、`capacity.js`、`charter.js`、`chat.js`、`citations.js`、`clockguard.js`、`collab.js`、`conference.js`、`control.js`、`custody.js`、`discipline.js`、`env.js`、`explain.js`、`external.js`、`fairness.js`、`fidelity.js`、`formal.js`、`governance.js`、`handover.js`、`human.js`、`idempotency.js`、`ip.js`、`mailbox.js`、`mathadapters.js`、`mathjobs.js`、`mathtools.js`、`meeting.js`、`member-tools.js`、`minutes.js`、`notify.js`、`panel.js`、`projmigrate.js`、`publication.js`、`ratelimit.js`、`recruit.js`、`report.js`、`retention.js`、`reviewers.js`、`task.js`、`topology.js`、`transaction.js`、`turn.js`、`vote.js` |
+
+#### `vibe-math-v2` 文件清单（按目录分组，组内按名排序 ✓）
+
+| 目录 | 文件 |
+|---|---|
+| （根） | `agent.cordis.yml`、`math-computation.js`、`math-engines.js`、`preset.yml`、`vibe-math-v2.js`、`实现方案.md` |
+
+#### `vibe-math-v3` 文件清单（按目录分组，组内按名排序 ✓）
+
+| 目录 | 文件 |
+|---|---|
+| （根） | `agent.cordis.yml`、`math-computation.js`、`math-engines.js`、`preset.yml`、`vibe-math-v3.js`、`实现方案.md` |
+
+#### `vibe-math-v4` 文件清单（按目录分组，组内按名排序 ✓）
+
+| 目录 | 文件 |
+|---|---|
+| （根） | `agent.cordis.yml`、`math-computation.js`、`math-engines.js`、`preset.yml`、`vibe-math-v4.js`、`实现方案.md` |
+
+#### `vibe-math-v5` 文件清单（按目录分组，组内按名排序 ✓）
+
+| 目录 | 文件 |
+|---|---|
+| （根） | `agent.cordis.yml`、`math-computation.js`、`math-engines.js`、`preset.yml`、`vibe-math-v5.js`、`实现方案.md`、`架构图.md` |
 
 > ★★ **本块由生成器拥有**：`<!-- BEGIN GENERATED: preset-roster -->` 之间的内容**不许手改** ✓ —— 改真源后跑 `node scripts/generate-preset-roster.mjs --write` ✓；★ 门禁：`tests/audit-installer-policy.test.mjs §8`（PRESETS **等于** roster）与 `tests/audit-package-membership.mjs`（roster ⊆ shipped）✓。
 

@@ -1,42 +1,29 @@
-# 旧 preset 弃用说明（v2 / v3 / v4 / v5 / v5r）
+# 经典预设与 VMU 的对应关系
 
-> 状态：**已弃用（deprecated）且已从发货面移除**（2026-11-17 真值批核对）：`installer.js#PRESETS` 只含 `vibe-math-vmu`、`package.json#files` 里没有旧 preset 目录、仓库 HEAD 的目录树里也没有 `vibe-math-v2/`…`vibe-math-v5/`。本文档只作历史参考；发货面与自定义 preset 的现状见 `README.md`「发货面：唯一发货 preset 与如何加更多」。
+**在独立版 2.9.0 中，v2、v3、v4 和 v5 均随包提供，可以直接选择。** 本文件沿用上游文件名，以便早期文档中的链接继续有效。英文说明见[下文](#classic-presets-and-vmu)。
 
-## 1. 五个旧 preset 各是什么
+[上游 v2.8.5](https://github.com/ChongCyrus/Vibe-Mathematics/tree/v2.8.5) 发布了四套经典预设。随后[上游主分支](https://github.com/ChongCyrus/Vibe-Mathematics/tree/e4afda59f865f16c180052f74870304b646dfefc)将它们归档，改为提供 VMU。独立版保留两条开发线的预设。上游验收记录仍描述各自当时的版本。
 
-| 旧 preset | 一句话 |
-|---|---|
-| `vibe-math-v2` | 概率驱动 + JSON 数据层的经典实现：`qs.json` 问题清单 + `Propos/` 命题库 + 概率调度 + 代码启发式。 |
-| `vibe-math-v3` | 论文式 Markdown + 规划代理 + 方法库：`Problems/`、`Progress/`、`Propos/`、`Methods/`、`Verified/`。 |
-| `vibe-math-v4` | 常驻自组织合作研究：常驻子代理互相留言/开会、自主分派，无中央调度。 |
-| `vibe-math-v5` | 研究所体系：院士（chair）+ 常驻研究员（member）+ 临时工（temp），有会议/票箱/任务板/规章。 |
-| `vibe-math-v5r` | v5 的重构预览，与 v5 并存做过 A/B 对照；本轮之后它成为 v5r pack 的历史来源。 |
-
-## 2. 为什么弃用
-
-- 框架已收敛为 **`vibe-math-vmu`（能力）＋ `vibe-math-vmu/packs/<id>`（机构/政策）**；
-- 旧五个 preset 是“一个目录自带全部实现”的历史形态，继续随包发布会造成“装哪一个 / 读哪份文档”的歧义；
-- 新机构应通过 **换 pack** 表达，而不是复制整个 preset 目录。
-
-## 3. 现在分别对应哪个 pack
-
-| 旧 preset | 对应的 vmu pack | 说明 |
+| 经典预设 | 适合继续使用它的场景 | 相关 VMU pack |
 |---|---|---|
-| `vibe-math-v3` | **`vibe-math-vmu/packs/v3`** | 机制复刻包（周期调度→规划→数据面→方法库→验证→人工门）。 |
-| `vibe-math-v4` | **`vibe-math-vmu/packs/v5r`**（最近的对应物） | 没有逐字节的 v4 复刻包；v4 的“常驻自组织”语义由 v5r 研究所包覆盖。 |
-| `vibe-math-v5` | **`vibe-math-vmu/packs/v5r`** | v5r 是 v5 的重构预览，机制/机构语义一致。 |
-| `vibe-math-v5r` | **`vibe-math-vmu/packs/v5r`** | 同一 pack 的直接来源。 |
-| `vibe-math-v2` | **无直接对应 pack** | 概率驱动 + JSON 数据层没有在 vmu 中复刻；只保留历史源码供追溯。 |
+| [`vibe-math-v2`](../vibe-math-v2/实现方案.md) | 已有 `qs.json`、`Propos/` 和概率调度流程 | 无直接对应 |
+| [`vibe-math-v3`](../vibe-math-v3/实现方案.md) | 论文式 Markdown 知识库、规划代理和方法库 | `v3` |
+| [`vibe-math-v4`](../vibe-math-v4/实现方案.md) | 常驻成员自行分工并全员表决 | `v5r` 的部分流程相似 |
+| [`vibe-math-v5`](../vibe-math-v5/实现方案.md) | 院士分派、成员投票、临时工和研究所状态 | `v5r` |
 
-## 4. 历史 acceptance 文档不改写
+表中的对应关系仅用于比较工作方式。延续已有项目时，请用原预设打开原工作目录。若要试用 VMU，请单独创建项目，选择 `vibe-math-vmu`，再按需配置 pack。独立的实验预设 `vibe-math-v5r` 仍在归档中。
 
-`docs/acceptance/` 里的旧验收记录描述的是**当时的仓库状态**，本次弃用**不改写**它们；需要理解旧行为时，以本说明与历史记录为准。
+DSH ≥ 0.1.7 通过 `cordis.patch.yml` 注册四个经典预设和两个 VMU 席位。子会话成员席 `vibe-math-vmu-member` 与框架席共用目录，并限制可用的宿主工具。DSH ≤ 0.1.6 使用目录安装，提供四个经典预设和 VMU 框架席。
 
-## 5. 发货面现状（2026-11-17 真值批核对）
+## Classic presets and VMU
 
-- `installer.js#PRESETS` 只有 **1** 项：`{ src: 'vibe-math-vmu', dst: 'vibe-math-vmu' }`。
-- `package.json#files` 里没有任何 `vibe-math-v2/`…`vibe-math-v5/` 条目（只有 `vibe-math-vmu/**`）。
-- **另一个 preset id 不是旧 preset**：`cordis.patch.yml`（`scripts/build-preset-rows.mjs` 生成）在 DSH ≥ 0.1.7 上声明 **2 条** preset row——框架席 `vibe-math-vmu` 与**成员席** `vibe-math-vmu-member`（同一 bundle，去掉 shell/后台作业/自我分派/联网/直接问用户//goal 六类宿主出口）。**成员席不归本文件的旧 preset，也不由 installer 安装**（composition-row only、无独立目录）；完整口径见 `README.md` 的「发货面」一节。
-- 仓库 HEAD 的目录树里没有旧 preset 目录（`git ls-tree HEAD --name-only | grep '^vibe-math-v[0-9]'` 为空）。
-- ⇒ **旧 preset 不再随包发货、不再被安装器安装**；它们只保留在 git 历史里（需要旧行为时按历史 tag 检出）。
-- 本文件早期版本写着「仍在仓内 / 尚未从发货面移除 / 仍出现在 package/installer 声明中」——那描述的是移除之前的状态，现已更正。
+This independent build ships all four classic presets from upstream v2.8.5 alongside VMU from upstream main. Older upstream acceptance records describe the release they tested.
+
+- **v2** keeps the JSON problem library and probability scheduler. There is no direct VMU equivalent.
+- **v3** uses a Markdown knowledge base and a planning agent. The VMU `v3` pack follows a similar workflow.
+- **v4** keeps self-organising residents and unanimous verification. The VMU `v5r` pack overlaps with parts of this workflow.
+- **v5** keeps the research institute with a chair, resident voters and temporary workers. Its closest counterpart is the VMU `v5r` pack. The separate experimental `vibe-math-v5r` preset remains archived.
+
+Resume existing projects with their original preset and workspace. To try VMU, start a separate project with `vibe-math-vmu` and choose a pack. The workflow comparisons above do not imply data conversion.
+
+DSH ≥ 0.1.7 registers six preset IDs. The restricted `vibe-math-vmu-member` child seat shares the VMU framework directory. DSH ≤ 0.1.6 installs five directories for the four classic presets and the VMU framework.

@@ -195,36 +195,21 @@ for (const p of PRESETS) {
     + ' (the ' + PRESETS.length + '-way byte comparison above still ran)')
 }
 
-// ---- 3. only the SHIPPED preset (vmu) is shipped by both install lines; the five archived copies are not ----
+// ---- 3. Both installation routes ship the same engines. The V5R prototype remains archived. ----
 {
-  // ★ C#6 (TB-2792 Step 6): the managed list is DATA now (`vibe-math-vmu/roster.json`, derived into PRESETS).
-  // Parsing installer SOURCE for a literal `files: [...]` array would look for the second copy this refactor removed -
-  // and a source-shape assertion would bless that second copy if anyone put it back. Assert the DERIVED consequence.
-  const INSTALLER_PRESETS = (await import(pathToFileURL(join(REPO, 'installer.js')).href)).PRESETS
-  const blocks = Object.fromEntries(INSTALLER_PRESETS.map((p) => [p.src, p.files.slice()]))
-  let m
-  ok(PRESETS.length > 0, 'non-vacuous: PRESETS must not be empty')
-  ok(MODULES.length > 0, 'non-vacuous: MODULES must not be empty before the shipping loops')
-  // G4: only vmu ships. Its managed list must carry both modules (vmu imports them relatively).
-  {
-    const list = blocks['vibe-math-vmu']
-    ok(Array.isArray(list) && list.length > 0, 'installer.js has the shipped vmu PRESETS entry')
-    for (const f of MODULES) ok(Array.isArray(list) && list.includes(f), 'installer.js vibe-math-vmu files[] ships ' + f)
-  }
-  // The five archived presets must NOT look shipped: a stray PRESETS entry would copy a missing dir at install.
-  ok(PRESETS.length > 0, 'non-vacuous: PRESETS must not be empty before the installer-shipping loop')
+  const installed = (await import(pathToFileURL(join(REPO, 'installer.js')).href)).PRESETS
+  const blocks = Object.fromEntries(installed.map(p => [p.src, p.files]))
+  const files = JSON.parse(read('package.json')).files
   for (const p of PRESETS) {
-    if (p === 'vibe-math-vmu') continue
-    ok(!blocks[p], 'installer.js has NO PRESETS entry for archived ' + p)
-  }
-  const pkg = JSON.parse(read('package.json'))
-  const files = pkg.files || []
-  ok(MODULES.length > 0, 'non-vacuous: MODULES must not be empty before the package.json loops')
-  for (const f of MODULES) ok(files.indexOf('vibe-math-vmu/' + f) !== -1, 'package.json files[] ships vibe-math-vmu/' + f)
-  ok(PRESETS.length > 0, 'non-vacuous: PRESETS must not be empty before the package.json archived loop')
-  for (const p of PRESETS) {
-    if (p === 'vibe-math-vmu') continue
-    for (const f of MODULES) ok(files.indexOf(p + '/' + f) === -1, 'package.json files[] does NOT ship archived ' + p + '/' + f)
+    const shipped = p !== 'vibe-math-v5r'
+    ok(Boolean(blocks[p]) === shipped, p + ' installer membership matches its release status')
+    for (const f of MODULES) {
+      ok(files.includes(p + '/' + f) === shipped, p + '/' + f + ' package membership matches its release status')
+      if (!shipped) continue
+      ok(blocks[p]?.includes(f), p + ' installer includes ' + f)
+      const path = join(REPO, p, f)
+      ok(existsSync(path) && sha(path) === sha(join(REPO, 'vibe-math-vmu', f)), p + ' ships the current ' + f)
+    }
   }
   ok(files.indexOf('docs/math-computation.md') !== -1, 'package.json files[] ships docs/math-computation.md')
   ok(files.indexOf('tests/audit-math-computation-parity.mjs') !== -1 && files.indexOf('tests/audit-math-computation-contract.mjs') !== -1, 'package.json ships the cross-preset guards')

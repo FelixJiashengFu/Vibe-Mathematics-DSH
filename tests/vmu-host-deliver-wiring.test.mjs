@@ -11,6 +11,7 @@
 // repository keeps re-learning: read the seam's own output, never a word that merely appears in a transcript.
 import { createKernel } from '../vibe-math-vmu/kernel/index.js'
 import { createTurnDeliver } from '../vibe-math-vmu/host-deliver.js'
+import { createChildrenPort } from '../vibe-math-vmu/host-children.js'
 import { deliverByReturning, deliverViaSubagents } from '../vibe-math-vmu/kernel/turn/index.js'
 
 let passed = 0
@@ -138,6 +139,42 @@ console.log('=== 4. THE ONE-SHOT PARENT IS THE CALLING AGENT (`currentInitiator`
   ok(noParent !== null && noParent.code === 'VMU_ENGINE_UNAVAILABLE' && seen2.length === 0,
     'reverse: without an initiator/binding a multi-entry id list does NOT get an arbitrary parent - the delivery refuses by name before the host',
     { code: noParent && noParent.code, calls: seen2.length })
+}
+
+// DSH 0.3: the built-in provider is discoverable by name only, and the
+// activation must receive the live Agent and preset at the top level.
+{
+  const agent = { id: 'session-a', session: { id: 'session-a' }, options: {} }
+  const starts = []
+  const subagents = {
+    getProvider: name => name === 'spawn' ? { name } : undefined,
+    async startActivation(spec) {
+      starts.push(spec)
+      return { childId: 'child-a', result: Promise.resolve({ output: [{ type: 'text', text: 'verified' }], stopReason: 'completed' }), dispose() {} }
+    },
+    async listDescendants(id) {
+      return [
+        { kind: 'child', parentId: id, depth: 1, id: 'child-a' },
+        { kind: 'diagnostic', parentId: id, depth: 1, id: 'missing' },
+        { kind: 'child', parentId: 'child-a', depth: 2, id: 'grandchild' },
+      ]
+    },
+  }
+  const agents = { list: () => [agent], get: id => id === agent.id ? agent : undefined }
+  const ctx = {
+    get sessionId() { throw new Error('cannot get property "sessionId" without inject') },
+    get: k => ({ subagents, agents, sessions: { list: () => [agent.session] } })[k],
+  }
+  const seam = createTurnDeliver({ ctx, config: { vmu: { deliverPreset: 'seat' } }, settings: {}, deliverViaSubagents, deliverByReturning })
+  const reply = await seam({ turn: { id: 't-03', member: 'verifier' }, text: 'verify' })
+  const [spec] = starts
+  ok(starts.length === 1 && reply.reply === 'verified' && spec.provider === 'spawn' && spec.parent === agent,
+    '0.3 delivers once through the registered spawn provider with the live Agent')
+  ok(!('request' in spec) && spec.agentPreset === 'seat' && spec.prompt[0].text.startsWith('verify') && spec.delivery === 'caller',
+    '0.3 receives prompt and child preset on the activation itself')
+  const port = createChildrenPort({ ctx, resolveSubagents: () => subagents })
+  ok(port.parentId() === agent.id, 'a guarded sessionId getter does not suppress single-session recovery')
+  ok((await port.list(agent.id)).join() === 'child-a', '0.3 recovery excludes diagnostics and grandchildren')
 }
 
 console.log('=== 5. THE BOUND ROOT AGENT: tick/timer deliveries have a parent even outside a turn (and no root is NAMED) ===')

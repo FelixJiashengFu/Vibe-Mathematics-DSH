@@ -112,9 +112,14 @@ for (const name of ['vibe-math-v2', 'vibe-math-v3', 'vibe-math-v4', 'vibe-math-v
     'the archived preset exists for ' + name,
     join(REPO, 'archive', 'legacy-presets', name, name + '.js'))
 }
-// ★ the moved-away directory must NOT be at the root (a stale copy would make this gate meaningless).
+// Historical harnesses must keep reading the archive. At root, only the four
+// released classics are restored and each must be a public entry point.
+const manifest = JSON.parse(read(join(REPO, 'package.json')))
 for (const name of ['vibe-math-v2', 'vibe-math-v3', 'vibe-math-v4', 'vibe-math-v5', 'vibe-math-v5r']) {
-  ok(!existsSync(join(REPO, name, name + '.js')), 'no legacy preset sits at the repo root: ' + name, 'found ' + name + ' at the root')
+  const entry = name + '/' + name + '.js'
+  const live = name !== 'vibe-math-v5r'
+  ok(existsSync(join(REPO, entry)) === live, 'correct live preset placement: ' + name, entry)
+  ok((manifest.exports['./' + entry] === './' + entry) === live, 'correct package export: ' + name, entry)
 }
 
 // ── ② no file resolves a legacy preset from the root ────────────────────────────────────────────────────

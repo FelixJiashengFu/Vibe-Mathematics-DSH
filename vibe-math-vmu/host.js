@@ -2119,7 +2119,15 @@ function createModelUsageTracker({ ctx, kernel, log = () => {} }) {
   const sessionsOf = () => { try { return ctx && typeof ctx.get === "function" ? ctx.get("sessions") : null } catch (e) { return null } }
   const rootIdOf = () => { try { return ctx && typeof ctx.sessionId === "string" && ctx.sessionId ? ctx.sessionId : null } catch (e) { return null } }
   const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0)
-  const usageOf = (row) => { try { const t = row && row.projections && row.projections.values ? row.projections.values.tokenUsage : null; return t && typeof t === "object" ? t : null } catch (e) { return null } }
+  const usageOf = (row) => {
+    try {
+      // DSH 0.3 sessions.list() returns live Session objects. Ask for just
+      // the token meter's registered projection when it is not inline.
+      const inline = row?.projections?.values?.tokenUsage
+      const t = inline ?? ctx.get?.('sessionProjections')?.getProjections?.(row, ['tokenUsage'])?.values?.tokenUsage
+      return t && typeof t === 'object' ? t : null
+    } catch { return null }
+  }
   const rowIdOf = (row) => { const v = row && (row.sessionId !== undefined ? row.sessionId : row.id); return v === undefined || v === null ? null : String(v) }
   /** Classify the SERVICE SHAPE ONLY (no provenance inference). A list-only object is a test-stub shape, not DSH's
    * SessionStore; three methods do not prove the rows came from real DSH either — the reading says so via measured:false. */
@@ -2156,8 +2164,9 @@ function createModelUsageTracker({ ctx, kernel, log = () => {} }) {
     const children = new Map()
     for (const row of rows) { const id = rowIdOf(row); if (id === null) continue; byId.set(id, row) }
     for (const row of rows) {
-      const id = rowIdOf(row); const parent = row && row.parentSessionId !== undefined && row.parentSessionId !== null ? String(row.parentSessionId) : null
-      if (id === null || parent === null) continue
+      const id = rowIdOf(row)
+      const parent = row?.parentSessionId ?? (row?.header?.origin === 'subagent' ? row.header.parentSession : null)
+      if (id === null || parent == null) continue
       if (!children.has(parent)) children.set(parent, [])
       children.get(parent).push(id)
     }
@@ -2343,7 +2352,8 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
    * also pushed into `failures` — never a silent fall back to native.
    */
   let presentationState = null
-  const ptcAppliedAgents = new Set()
+  // A resumed session may have the same id and a new Agent with its own registry.
+  const ptcByAgent = new WeakMap()
   /**
    * ★ PHASE 8 / round 41: PTC is PER-AGENT. presentAs lives on the AGENT's ctx.tools, and the only place we already hold
    * that agent is the system-prompt/assemble hook (context.agent). Install-time entry ctx has no presentAs; that is why
@@ -2354,21 +2364,29 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
     const st = presentationState
     if (!st || st.mode !== 'ptc' || !agent || !agent.ctx || !agent.ctx.tools) return null
     const id = typeof agent.id === 'string' ? agent.id : String(agent.id || '')
-    if (!id || ptcAppliedAgents.has(id)) return null
+    if (!id || ptcByAgent.has(agent)) return null
     const tools = agent.ctx.tools
-    if (typeof tools.presentAs !== 'function') {
+    const legacy = typeof tools.presentAs === 'function'
+    if (!legacy && typeof tools.setRoot !== 'function') {
       st.unapplied.push({ mode: 'ptc', code: 'VMU_ENGINE_UNAVAILABLE', agentId: id,
-        why: 'this AGENT ctx exposes no tools.presentAs; per-agent PTC cannot be applied (not falling back to native)' })
+        why: 'this Agent exposes neither tools.presentAs nor tools.setRoot for PTC' })
       return null
     }
     try {
-      const d = await tools.presentAs('ptc')
-      ptcAppliedAgents.add(id)
-      st.presentAs = { called: true, agentId: id, disposable: typeof d === 'function' }
+      let registry = null
+      if (!legacy) {
+        if (!agent.ctx.get?.('ptcRuntime')) throw new Error('this Agent has no ptcRuntime')
+        // Optional host peer, loaded only for a pack opting into PTC on DSH 0.3.
+        const { PtcToolRegistry } = await import('@deepseek-ai/dsh-tool-registry-ptc')
+        registry = new PtcToolRegistry(agent.ctx, { name: 'run_code', host: 'bound' })
+      }
+      const d = registry ? registry.mountRoot() : await tools.presentAs('ptc')
+      ptcByAgent.set(agent, registry)
+      st.presentAs = { called: true, agentId: id, disposable: typeof d === 'function', method: registry ? 'mountRoot' : 'presentAs' }
       return d
     } catch (e) {
       st.unapplied.push({ mode: 'ptc', code: (e && e.code) || 'VMU_ENGINE_UNAVAILABLE', agentId: id,
-        why: 'presentAs("ptc") failed on the agent ctx: ' + String((e && e.message) || e) })
+        why: 'PTC setup failed on the agent ctx: ' + String((e && e.message) || e) })
       return null
     }
   }
@@ -2585,12 +2603,35 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
   // capture. "Block names == request/header.tools names" then holds BY CONSTRUCTION rather than by timing.
   const wireSnapshotByContext = new WeakMap()
   const nameOfToolValue = (t) => (t && typeof t === 'object' ? (t.name || t.id) : t)
+  const registeredNamesOf = (agent) => {
+    const tools = agent.ctx.tools
+    const registry = ptcByAgent.get(agent)
+    const list = registry ? registry.bindings(agent) : typeof tools.schemas === 'function' ? tools.schemas(agent) : tools.getAll(agent)
+    return (list || []).map(nameOfToolValue).filter((n) => typeof n === 'string')
+  }
+  // 0.3 captures an immutable tool step before assembling the prompt. Even
+  // an empty step is authoritative. A live registry is only a fallback.
+  const registrySnapshot = (scope, context) => {
+    const step = context?.toolStep
+    if (step && step.agent === scope && Array.isArray(step.declarations)) {
+      const registry = ptcByAgent.get(scope)
+      if (registry?.declaredBy(step)) {
+        return { names: registry.bindings(scope, step).map(nameOfToolValue), source: 'ptc.bindings(scope,toolStep)' }
+      }
+      return { names: step.declarations.map(nameOfToolValue).filter((n) => typeof n === 'string'), source: 'context.toolStep.declarations' }
+    }
+    if (typeof scope?.ctx?.tools?.getAll !== 'function') return null
+    return { names: registeredNamesOf(scope), source: 'agent.ctx.tools.getAll(scope)' }
+  }
   const wireNamesForContext = (context) => {
     try {
       const scope = context && (context.scope !== undefined ? context.scope : context.agent)
       const toolSet = (context && context.toolSet) || null
       const tools = scope && scope.ctx && scope.ctx.tools
-      if (!tools || typeof tools.schemas !== 'function') return null
+      if (!tools || typeof tools.schemas !== 'function') {
+        const snapshot = registrySnapshot(scope, context)
+        return snapshot && { ...snapshot, capturedAt: 'wire-provider' }
+      }
       const list = toolSet === null ? tools.schemas(scope) : tools.schemas(scope, toolSet)
       if (!Array.isArray(list)) return null
       const names = list.map(nameOfToolValue).filter((n) => typeof n === 'string')
@@ -2724,7 +2765,7 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
     if (!tools || typeof tools.restrict !== 'function') return { ok: false, code: 'VMU_ENGINE_UNAVAILABLE', member,
       message: 'the member Agent has no ctx.tools.restrict', hint: 'DSH 0.2.1 exposes register/restrict on the agent ctx' }
     const namesOf = () => {
-      try { return (typeof tools.schemas === 'function' ? tools.schemas() : []).map((s) => (s && typeof s === 'object' ? (s.name || s.id) : s)).filter((n) => typeof n === 'string') } catch { return [] }
+      try { return registeredNamesOf(resolved.agent) } catch { return [] }
     }
     const before = namesOf()
     const prev = memberFaceDisposers.get(member)
@@ -2825,7 +2866,8 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
     // block must say so, or it will claim "wire-identical" while the wire is a presentation wrapper — the exact drift
     // this block exists to prevent, re-entering through a presentation mode. `ptcActive` is true only when this turn
     // actually applied presentAs (and no per-turn allow override suppressed it).
-    const ptcActive = !turnOverride && ptcAppliedAgents.has(agentId)
+    const registry = ptcByAgent.get(context?.agent)
+    const ptcActive = !turnOverride && (registry === null || registry?.declaredBy(context?.toolStep))
     try { if (kernel.noteToolFacePull) kernel.noteToolFacePull({ matched: 1 + ((kernel.toolFacePull && kernel.toolFacePull().matched) || 0), lastMember: member || '(sticky)' }) } catch { /* diagnostics */ }
     try {
       const resolved = member ? kernel.resolveMemberToolDeny(member) : { all: false, allow: stickyAllow.slice(), deny: [], slot: 'member' }
@@ -2869,7 +2911,7 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
         if (captured) return captured
         if (!wireScope || !wireScope.ctx || !wireScope.ctx.tools) return null
         const tools = wireScope.ctx.tools
-        if (typeof tools.schemas !== 'function') return null
+        if (typeof tools.schemas !== 'function') return registrySnapshot(wireScope, context)
         const readRegistered = () => {
           const list = tools.schemas(wireScope)
           if (!Array.isArray(list)) return null
@@ -2948,7 +2990,7 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
       // tool-registry additions. A caption cannot know whether the request that will carry it is the one being assembled,
       // so it must NOT claim same-request identity. What it CAN say is the mechanism and the tie-break — and
       // `wireStaleRisk:true` travels in the receipt so an audit reads the risk instead of inferring it.
-      const wireCaption = (wireSource === 'out.tools' || String(wireSource).indexOf('toolSet') !== -1)
+      const wireCaption = (wireSource === 'out.tools' || wireSource === 'context.toolStep.declarations' || String(wireSource).indexOf('toolSet') !== -1)
         ? '（名集取自本段装配时的 per-turn 工具表；本块可能被后续 resume 请求沿用而那个请求未重新装配提示词——此时本请求的 wire 可能更宽，以 request/header.tools 与紧随的 tool-registry tool-addition 为准；角色段里的静态清单只作职责说明）'
         : '（名集取自本 Agent 的注册可见面（本段装配时没有拿到 per-turn 工具表）；本块可能被后续 resume 请求沿用——此时本请求的 wire 可能更宽，以 request/header.tools 与紧随的 tool-registry tool-addition 为准——角色段里的静态清单只作职责说明）'
       const nativeBlockText = !observable
@@ -2977,7 +3019,7 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
       const target = sections.find((sec) => sec && (sec.name === 'v5r-effective-tools' || (typeof sec.text === 'string' && sec.text.includes('【本轮你实际能调用的工具'))))
       const placement = target ? 'replaced' : 'appended'
       if (!target) {
-        sections.push({ name: 'v5r-effective-tools', text: blockText })
+        sections.push({ name: 'v5r-effective-tools', order: 601, text: blockText })
       } else {
         const idx = sections.indexOf(target)
         const next = Object.assign({}, target, { text: blockText })
@@ -3035,7 +3077,7 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
             const prevSecs = Array.isArray(out.sections) ? out.sections : []
             const secs = prevSecs.slice()
             const hitAt = secs.findIndex((s) => s && s.name === 'v5r-mail-notice')
-            if (hitAt < 0) secs.push({ name: 'v5r-mail-notice', text: mailText })
+            if (hitAt < 0) secs.push({ name: 'v5r-mail-notice', order: 602, text: mailText })
             else secs[hitAt] = Object.assign({}, secs[hitAt], { text: mailText })
             out.sections = secs
             try { if (kernel.noteToolFacePull) kernel.noteToolFacePull({ mailNotice: 'injected', mailEntries: res.entries || 0, mailUrgent: !!res.urgent }) } catch { /* diagnostics */ }
@@ -3072,7 +3114,10 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
     if (listenersAttached) return
     listenersAttached = true
     try {
-      const rootCtx = ctx && ctx.root && typeof ctx.root.on === 'function' ? ctx.root : ctx
+      // On DSH 0.3 the Cordis proxy throws on an undeclared ctx.root.
+      // Keep this preset's scoped listener even when no root accessor is provided.
+      let rootCtx = ctx
+      try { if (typeof ctx?.root?.on === 'function') rootCtx = ctx.root } catch { /* scoped listener below */ }
       // ★ { global: true } is REQUIRED: this event is dispatched through a scope carrier (dsh-scope routes it by
       // context.scope = the agent). A NORMAL listener is filtered by its own context tag; the DSH invariant installs the
       // same event with { global: true } for exactly this reason. Without it the listener is silently never called.
@@ -3086,11 +3131,18 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
       // second one here made the host count 2 and made the first handler a no-op clock (measured ticks=0). The kernel
       // still exposes refreshModelUsage, and the entry calls it at the turn boundary — ONE registration, both effects.
       if (ctx && typeof ctx.on === 'function') {
-        keepOn(ctx.on('agent/created', (payload) => {
+        keepOn(ctx.on('agent/created', async (payload) => {
           const agent = payload && payload.agent
           const agentCtx = agent && agent.ctx
           if (!agentCtx || typeof agentCtx.on !== 'function') return
           try { keepOn(agentCtx.on('system-prompt/assemble', pullMemberToolFace)) } catch { /* root registration still applies */ }
+          // 0.3 captures ToolStep before the assemble hook. Mount the PTC
+          // registry early when this is already known to be a member seat.
+          if (presentationState?.mode === 'ptc' && typeof agentCtx.tools?.setRoot === 'function') {
+            const member = memberOfAgent(agent) ||
+              (agent.session?.header?.origin === 'subagent' && kernel.currentTurnMember?.())
+            if (member && !kernel.memberToolOverride?.(member)) await ensurePtcForAgent(agent)
+          }
         }))
       }
     } catch (e) { log('vmu: system-prompt/assemble hook was refused: ' + String((e && e.message) || e)) }
@@ -3118,7 +3170,7 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
       // 79. Pass the Agent scope exactly like `visibleToolsOf` (:2744) does, so the two readers of the same judgement
       // cannot disagree. (No step toolSet is available here: this provider answers outside a step, so the registered
       // visible view for that Agent is the truthful reading.)
-      return (r.agent.ctx.tools.schemas(r.agent) || []).map((x) => (x && typeof x === 'object' ? (x.name || x.id) : x)).filter((n) => typeof n === 'string')
+      return registeredNamesOf(r.agent)
     })
   }
   publishToolFaceCatalogue()
@@ -3156,7 +3208,7 @@ export function createHostAdapter({ ctx, kernel, settings = {}, assertDeclared =
       const refusal = memberWireRefusal(member)
       if (refusal) return { ok: false, ...refusal }
       const r = resolveMemberAgent(member)
-      const names = (r.agent.ctx.tools.schemas(r.agent) || []).map((x) => (x && typeof x === 'object' ? (x.name || x.id) : x)).filter((n) => typeof n === 'string')
+      const names = registeredNamesOf(r.agent)
       return { ok: true, member: String(member), tools: names }
     },
 

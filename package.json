@@ -1,25 +1,30 @@
 {
   "name": "dsh-vibe-math",
   "private": true,
-  "description": "Multi-agent mathematical problem-solving & verification frameworks for DeepSeek Harness — FOUR agent presets in one install: vibe-math-v2 (probability-driven, classic: qs.json + Propos knowledge base + explorer→solver→review/debate verdict), vibe-math-v3 (THIRD-generation, classic: paper-style Markdown knowledge base with Problems/Progress/Propos/Methods/Verified + planner-agent scheduling that decides the next N actions + universal theory/method invention library + agents write their own Markdown directly via a per-file write lock), and vibe-math-v4 (FOURTH-generation: persistent self-organizing resident subagents that message & meet to decide all tasks, verify only by unanimous consensus, /compact at a context threshold, and stop only when all agree the problem is solved), and vibe-math-v5 (FIFTH-generation research institute: an academician as the organizational centre who decomposes and ASSIGNS work and chairs meetings; permanent researchers who hold the vote and may hire/fire their own temp workers; temp workers with no vote; a group chat and meetings; a durable per-recipient mailbox; a compare-and-set task DAG; and a boolean m-vote consensus rule where an object enters Verified/ only when at least m voting members agree AND every one of them returns exactly 1 or exactly 0). Installing this bundle auto-installs all four presets (v1 was removed at v2.0.0). Each preset also writes a FINAL PAPER by default when its run concludes — and does so BEFORE the run is marked complete: on v4/v5 the team co-authors its parts, merges them, cross-reviews, and the editor named by paperEditor finalises; the output is Paper/<run or institute id>/{paper.md,paper.tex,paper.pdf when a LaTeX engine is detected,paper.meta.json,paper.log.md} (params finalPaper/paperFormat/paperLanguage/paperCompilePdf/paperLatexCommand, plus paperEditor on v4/v5; see docs/final-paper.md).",
-  "version": "2.8.5",
+  "description": "Vibe Mathematics for DeepSeek Harness. Includes the V2–V5 math presets from 2.8.5, VMU and its member seat, with multi-agent verification, Lean, computation and paper workflows.",
+  "version": "2.9.0",
   "type": "module",
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0"
+    "dsh": ">=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
   },
   "main": "installer.js",
   "exports": {
     ".": "./installer.js",
     "./installer": "./installer.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./vibe-math-vmu/vibe-math-vmu.js": "./vibe-math-vmu/vibe-math-vmu.js",
-    "./preset-declaration": "./preset-declaration.js"
+    "./vibe-math-v2/vibe-math-v2.js": "./vibe-math-v2/vibe-math-v2.js",
+    "./vibe-math-v3/vibe-math-v3.js": "./vibe-math-v3/vibe-math-v3.js",
+    "./vibe-math-v4/vibe-math-v4.js": "./vibe-math-v4/vibe-math-v4.js",
+    "./vibe-math-v5/vibe-math-v5.js": "./vibe-math-v5/vibe-math-v5.js",
+    "./preset-declaration": "./preset-declaration.js",
+    "./vibe-math-vmu/vibe-math-vmu.js": "./vibe-math-vmu/vibe-math-vmu.js"
   },
   "files": [
     "README.en.md",
     "README.md",
     "SECURITY.md",
+    "classic-activation.js",
     "cordis.patch.yml",
     "docs-landed/00-README.md",
     "docs-landed/01-architecture.md",
@@ -106,6 +111,8 @@
     "docs/release-notes/RELEASE-NOTES-2.8.4.md",
     "docs/release-notes/RELEASE-NOTES-2.8.5.en.md",
     "docs/release-notes/RELEASE-NOTES-2.8.5.md",
+    "docs/release-notes/RELEASE-NOTES-2.9.0.en.md",
+    "docs/release-notes/RELEASE-NOTES-2.9.0.md",
     "docs/release-notes/TEMPLATE.md",
     "docs/release-playbook.md",
     "docs/render_framework_diagram_png.mjs",
@@ -314,6 +321,7 @@
     "tests/brief-claims-match-product.test.mjs",
     "tests/check-task-brief-names.test.mjs",
     "tests/ci-exclusions-honest.test.mjs",
+    "tests/compat-classic-host.test.mjs",
     "tests/fixtures/human-gate-counterexample.mjs",
     "tests/fixtures/mc-P1-ready/math-computation.js",
     "tests/fixtures/mc-P1-ready/math-engines.js",
@@ -676,6 +684,32 @@
     "tests/vmu-verified-track.test.mjs",
     "tests/vmu-wiring-index.test.mjs",
     "tests/vmu-work.test.mjs",
+    "vibe-math-v2/agent.cordis.yml",
+    "vibe-math-v2/math-computation.js",
+    "vibe-math-v2/math-engines.js",
+    "vibe-math-v2/preset.yml",
+    "vibe-math-v2/v2的额外要求.txt",
+    "vibe-math-v2/vibe-math-v2.js",
+    "vibe-math-v2/实现方案.md",
+    "vibe-math-v3/agent.cordis.yml",
+    "vibe-math-v3/math-computation.js",
+    "vibe-math-v3/math-engines.js",
+    "vibe-math-v3/preset.yml",
+    "vibe-math-v3/vibe-math-v3.js",
+    "vibe-math-v3/实现方案.md",
+    "vibe-math-v4/agent.cordis.yml",
+    "vibe-math-v4/math-computation.js",
+    "vibe-math-v4/math-engines.js",
+    "vibe-math-v4/preset.yml",
+    "vibe-math-v4/vibe-math-v4.js",
+    "vibe-math-v4/实现方案.md",
+    "vibe-math-v5/agent.cordis.yml",
+    "vibe-math-v5/math-computation.js",
+    "vibe-math-v5/math-engines.js",
+    "vibe-math-v5/preset.yml",
+    "vibe-math-v5/vibe-math-v5.js",
+    "vibe-math-v5/实现方案.md",
+    "vibe-math-v5/架构图.md",
     "vibe-math-vmu/agent.cordis.yml",
     "vibe-math-vmu/docs/00-README.md",
     "vibe-math-vmu/docs/01-philosophy.md",
@@ -985,19 +1019,19 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ChongCyrus/Vibe-Mathematics.git"
+    "url": "git+https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH.git"
   },
-  "homepage": "https://github.com/ChongCyrus/Vibe-Mathematics#readme",
+  "homepage": "https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH#readme",
   "bugs": {
-    "url": "https://github.com/ChongCyrus/Vibe-Mathematics/issues"
+    "url": "https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH/issues"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
     "minVersion": "0.1.2-alpha.4",
-    "testedVersion": "0.2.1-rc.2",
-    "compatNote": "v2.8.5 补丁版：修 Lean 形式化通道（此前默认无法编译）、TeX 引擎发现与若干提示词问题，并新增一个纯增量的工作经验反馈库。① Lean：注入的搜索根旗标改用 Lean 4 的 -R（此前用 Lean 3 的 --search-path，编译器在参数解析阶段即以 rc=1 失败、文件从未被读取）——真机实测最小证明编译通过、归档到 Verified/Lean/，并被另一名成员复用。② TeX：「装了但不在 PATH」的引擎现在能在**有界**的文档化候选根里找到（仍只查文档化位置、不扫全盘、绝不自动安装、绝不写工作区之外；未检测到时 triedPaths 具名列出实际探测过的路径）。③ 提示词：缺引擎不再要求成员「向用户询问」而改为「如实上报所办」，LaTeX 指引标注适用范围，「回执」概念首次出现处补背景，空引擎列表改为「可用引擎 无」，面向成员的回执标题改为【研究所提示】，面向代理文本不再含盘符字面量。④ 新增 v5 工具 vibe_v5_feedback 与参数 feedback（默认 on）：self/team 路由自己调整即可、interpersonal 需评估＋事后回填；off 时不注入提示词且每次写入具名拒绝。⑤ 安装/升级：dsh plugin 需要一个可用的 pnpm；安装与升级请给显式版本（dsh plugin --profile <profile> add dsh-vibe-math@2.8.5）——不带版本可能装到旧版。参数名与默认值、数据格式与目录结构均未变；DSH 支撑窗口不变；无需迁移。 | PHASE 6（DSH 0.2.1-rc.2）：0.2.1 移除了 subagents.start()/startContinuable() 并新增 startActivation()；vmu 的默认成员回合交付（deliverMode=subagents）已改为优先走 startActivation（delivery:'caller'），旧的两个动词保留为回退以维持 0.1.2+ 支撑窗口。其余宿主面（tools.register / systemPrompt / subprocess / agents / sendMessage / interrupt / listChildren / 钩子）经运行时服务目录核对未变。",
+    "testedVersion": "0.3.0-rc.2",
+    "compatNote": "v2.9.0 独立兼容版。支持 DSH 0.3.0-rc.1 和 rc.2，保留旧版 DSH 的接口分支。合并上游 2.8.5 的 V2–V5、主分支 VMU 框架席和成员席，适配子代理启动、工具注册和会话管理。请从本仓库的 GitHub Releases 安装。",
     "compatibility": {
       "dshReleases": {
         "0.1.2-alpha.4": "compatible",
@@ -1011,18 +1045,24 @@
         "0.1.6-alpha.2": "compatible",
         "0.1.7-rc.2": "compatible",
         "0.2.0-rc.2": "compatible",
-        "0.2.1-rc.2": "compatible"
+        "0.2.1-rc.2": "compatible",
+        "0.3.0-rc.1": "compatible",
+        "0.3.0-rc.2": "compatible"
       }
     },
     "engines": {
-      "dsh": ">=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0"
+      "dsh": ">=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-base": ">=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0"
+    "@deepseek-ai/dsh-base": ">=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-tool-registry-ptc": ">=0.1.2-alpha.4 <0.1.3-0 || >=0.1.3-alpha.2 <0.1.5-0 || >=0.1.5-alpha.1 <0.1.6-0 || >=0.1.6-alpha.1 <0.1.7-0 || >=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-alpha.1 <0.3.0-0 || >=0.2.1-alpha.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-base": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tool-registry-ptc": {
       "optional": true
     }
   },

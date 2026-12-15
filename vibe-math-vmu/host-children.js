@@ -30,6 +30,8 @@ export function createChildrenPort({ ctx, resolveSubagents }) {
     parentId: () => {
       try {
         if (ctx && typeof ctx.sessionId === 'string' && ctx.sessionId) return ctx.sessionId
+      } catch { /* DSH 0.3 guards undeclared context properties */ }
+      try {
         // ★ PHASE 6: the old line read `ctx.get('session')`, a service that exists in NEITHER host version (the key is
         // `sessions`, a SessionStore). The fallback now uses its list() and takes it only when EXACTLY ONE session is
         // live - "the first of several" would invent a parent, and a wrong parent id is worse than a missing one.
@@ -43,16 +45,19 @@ export function createChildrenPort({ ctx, resolveSubagents }) {
     /** The live direct-child ids under `parentId`. Refuses by name when the host has no directory to read. */
     list: async (parentId) => {
       const subs = resolveSubagents()
-      if (!subs || typeof subs.listChildren !== 'function') {
-        const err = new Error('the host exposes no subagents.listChildren, so live children cannot be reconciled')
+      const direct = subs && typeof subs.listChildren === 'function'
+      if (!direct && (!subs || typeof subs.listDescendants !== 'function')) {
+        const err = new Error('the host exposes neither subagents.listChildren nor subagents.listDescendants, so live children cannot be reconciled')
         err.code = 'VMU_RESUME_CHILDREN_UNAVAILABLE'
         err.hint = 'the recovery port NAMES the gap instead of guessing the roster (docs/26 §3.22)'
         throw err
       }
-      const rows = await subs.listChildren(parentId)
+      const rows = direct ? await subs.listChildren(parentId) : await subs.listDescendants(parentId)
       // DSH types the catalog rows as objects carrying `id`; older hosts answered bare strings. Both are accepted, and
       // anything else is DROPPED rather than reported - an id we cannot read is not an id we may invent.
       return (Array.isArray(rows) ? rows : [])
+        // DSH 0.3 traverses the entire tree and includes diagnostic rows with ids.
+        .filter((r) => direct || (r && r.kind === 'child' && r.parentId === parentId && r.depth === 1))
         .map((r) => (typeof r === 'string' ? r : (r && (r.id || r.sessionId || r.childId)) || null))
         .filter(Boolean)
     },

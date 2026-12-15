@@ -109,7 +109,7 @@ function readSettings(config) {
     'root', 'clock', 'scripts', 'packs', 'deliver', 'host', 'spawn', 'spawnHandle', 'settings', 'vmu',
     'turnDeliver', 'turn', 'mathHost', 'library', 'instance', 'faces', 'modules', 'commitStore', 'workspace',
     'packDirs', 'packManifests', 'prompt', 'promptSections', 'promptBindings', 'promptOverrides', 'whoMayOverride',
-    'math', 'report',
+    'math', 'report', 'packToolAllow', 'deliverProvider', 'deliverPreset', 'deliverMode',
   ])
   for (const k of Object.keys(config)) {
     if (k === 'vmu' || (typeof k === 'string' && k.startsWith('vmu.')) || KNOWN_HOST_CONFIG_KEYS.has(k)) continue
