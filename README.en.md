@@ -2,6 +2,8 @@
 
 English | [中文](README.md)
 
+<a href="https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH#start-of-content" title="Open the repository and select Star at the top right"><img src=".github/star.svg" width="192" height="36" alt="Star on GitHub · Vibe-Mathematics-DSH"></a>
+
 The same V2–V5 schedulers and VMU kernel now run on **DeepSeek Harness** and **local Codex**. Choose the installation for your host. Each has its own plugin entry point.
 
 | Host | Installation | Research sessions |

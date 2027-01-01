@@ -2,6 +2,8 @@
 
 [English](README.en.md) | 中文
 
+<a href="https://github.com/FelixJiashengFu/Vibe-Mathematics-DSH#start-of-content" title="打开仓库后，点击右上角的 Star"><img src=".github/star-zh.svg" width="182" height="36" alt="在 GitHub 点星 · Vibe-Mathematics-DSH"></a>
+
 **DeepSeek Harness 和本地 Codex 共用 V2–V5 调度器、VMU 内核及研究数据格式。** 根据你使用的客户端选择安装入口。
 
 | 平台 | 安装方式 | 如何开始 |
